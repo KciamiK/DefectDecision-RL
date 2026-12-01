@@ -59,6 +59,28 @@ def test_double_inspection():
         env.step(INSPECT)
 
 
+def test_detailed_scan_is_independent_of_previous_inspections():
+    inspected_first = QualityControlEnv(seed=0)
+    skipped_first = QualityControlEnv(seed=0)
+    inspected_first.reset()
+    skipped_first.reset()
+
+    inspected_first.step(INSPECT)
+    second_plate_state = inspected_first.step(ACCEPT)[0]
+    other_second_plate_state = skipped_first.step(ACCEPT)[0]
+
+    assert second_plate_state[0] == other_second_plate_state[0] == 9
+    assert second_plate_state[1] == 3
+    assert other_second_plate_state[1] == 4
+    assert second_plate_state[3] is other_second_plate_state[3] is None
+
+    detailed_state = inspected_first.step(INSPECT)[0]
+    other_detailed_state = skipped_first.step(INSPECT)[0]
+
+    assert detailed_state[3] == other_detailed_state[3]
+    assert inspected_first.detailed_scan == skipped_first.detailed_scan
+
+
 def test_inspection_budget():
     env = QualityControlEnv(
         batch_size=3,

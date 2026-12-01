@@ -1,12 +1,14 @@
 \documentclass[12pt]{article}
 \input{article_style.tex}
+\usepackage[nottoc,notlof,notlot,numbib]{tocbibind}
 
-\title{Raport projektowy\\Uczenie się ze wzmocnieniem\\[0.35em]\large Dokumentacja projektu -- etapy E1 i E2}
+\title{Raport projektowy\\Uczenie się ze wzmocnieniem\\[0.35em]\large Pierwsza działająca wersja rozwiązania}
 \author{\textbf{Alan Kyciński}}
 \date{Rok akademicki 2026/2027}
 
 \begin{document}
 \maketitle
+\setcounter{tocdepth}{1}
 \tableofcontents
 \newpage
 
@@ -25,6 +27,7 @@ Kierunek/specjalność & Informatyka / Sztuczna inteligencja \\
 Tytuł projektu & Optymalizacja procesu kontroli jakości produktów przemysłowych z wykorzystaniem algorytmu Q-learning \\
 Link do repozytorium & {\small\url{https://github.com/KciamiK/DefectDecision-RL}} \\
 Data propozycji E1 & \textbf{6 listopada 2026 r.} \\
+Stan prac w raporcie & \textbf{1 grudnia 2026 r.} \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -35,15 +38,15 @@ Data propozycji E1 & \textbf{6 listopada 2026 r.} \\
 
 Projekt \textbf{DefectDecision-RL} dotyczy optymalizacji procesu przemysłowej kontroli jakości z wykorzystaniem uczenia się ze wzmocnieniem. Kontrolowanym wyrobem jest \textbf{prostokątna płytka aluminiowa z czterema otworami montażowymi}. Kolejne płytki mogą być prawidłowe, posiadać dopuszczalne ślady obróbki lub uszkodzenia przekraczające ustalone wymagania jakościowe. Zadaniem systemu jest podejmowanie decyzji dotyczących dalszego postępowania z kontrolowanymi produktami.
 
-Rozważane są \textbf{cztery grupy nieprawidłowości}: (1) rysy powierzchniowe, (2) pęknięcia, (3) nieprawidłowe otwory montażowe oraz (4) plamy i ślady korozji. Na jednej płytce może występować kilka nieprawidłowości jednocześnie. Nie każda z nich oznacza jednak wadliwy produkt. Drobne zarysowania, niewielkie przebarwienia czy odchylenia położenia otworów mogą mieścić się w przyjętych tolerancjach. Natomiast rzeczywiste pęknięcia, brak otworu lub przekroczenie dopuszczalnych odchyleń powodują uznanie produktu za wadliwy. Wszystkie kryteria jakościowe zostaną określone na potrzeby symulacji i nie będą stanowiły rzeczywistych norm przemysłowych.
+Symulator uwzględnia \textbf{cztery kategorie nieprawidłowości}: rysy, pęknięcia, błędy otworów i korozję. Kilka nieprawidłowości może wystąpić na jednej płytce. Drobna rysa lub lekka korozja może mieścić się w umownej tolerancji, a dowolne pęknięcie lub błąd otworu w obecnym modelu kwalifikuje płytkę jako wadliwą. Progi jakościowe przyjęto na potrzeby symulacji.
 
-W środowisku generowane będą \textbf{syntetyczne obrazy 2D płytek} uwzględniające różne rodzaje i stopnie nasilenia uszkodzeń, a także zmienność oświetlenia, faktury powierzchni i szum obrazu. Każdy produkt zostanie poddany wstępnemu skanowaniu, którego wynikiem będzie oszacowanie ryzyka wystąpienia niedopuszczalnej wady. Na podstawie otrzymanych informacji agent wybierze jedną z trzech akcji: \texttt{ACCEPT} (akceptacja), \texttt{REJECT} (odrzucenie) lub \texttt{INSPECT} (dodatkowa kontrola). Szczegółowe badanie dostarczy dokładniejszych informacji, jednak jego wykonanie będzie związane z ograniczonym budżetem inspekcji.
+Pierwsza wersja symuluje pomiar czterech cech liczbowych płytki. Podstawowy skan wyznacza kategorię ryzyka, na podstawie której agent może przyjąć płytkę (\texttt{ACCEPT}), odrzucić ją (\texttt{REJECT}) albo zlecić szczegółowe badanie (\texttt{INSPECT}). Szczegółowy skan dostarcza dokładniejszej informacji i zużywa jednostkę budżetu. Analiza obrazów 2D i wizualizacja Pygame stanowią planowane rozszerzenia.
 
-\textbf{Głównym celem projektu jest opracowanie i zbadanie strategii decyzyjnej opartej na algorytmie Q-learning.} Agent będzie uczył się podejmowania decyzji w warunkach niepewności, uwzględniając skuteczność kontroli oraz konsekwencje wykorzystania dostępnych zasobów. Opracowane rozwiązanie zostanie poddane eksperymentom pozwalającym ocenić jego zdolność do ograniczania liczby błędnych decyzji i kosztów inspekcji. Uzyskane wyniki zostaną porównane z rezultatami prostych strategii bazowych.
+\textbf{Celem projektu jest opracowanie i zbadanie strategii decyzyjnej opartej na algorytmie Q-learning.} Ocena obejmuje jakość decyzji podejmowanych przy niepewnym pomiarze oraz koszt wykorzystywania ograniczonego budżetu. Punkt odniesienia stanowią agent losowy i heurystyka oparta na progach ryzyka.
 
 \subsection{Cel agenta}
 
-Agent ma nauczyć się \textbf{dobierać decyzję do niepewnego wyniku badania, liczby pozostałych płytek i budżetu szczegółowych kontroli}. Celem jest maksymalizacja sumy nagród w całej partii, a nie uzyskanie jak największej liczby pozytywnych wskazań skanera. System powinien:
+Agent ma nauczyć się \textbf{dobierać decyzję do niepewnego wyniku badania, liczby pozostałych płytek i budżetu szczegółowych kontroli}. Celem uczenia jest maksymalizacja oczekiwanego zdyskontowanego zwrotu w epizodzie. System powinien:
 \begin{itemize}[nosep]
     \item skutecznie identyfikować płytki przekraczające tolerancje jakościowe;
     \item nie odrzucać bez potrzeby płytek z dopuszczalnymi śladami produkcji;
@@ -51,13 +54,13 @@ Agent ma nauczyć się \textbf{dobierać decyzję do niepewnego wyniku badania, 
     \item podejmować rozsądne decyzje również przy niejednoznacznych pomiarach.
 \end{itemize}
 
-Wyniki oceny będą obejmować średnią nagrodę na partię, udział przeoczonych wad, udział błędnych odrzuceń i liczbę wykonanych badań szczegółowych. Agent Q-learning zostanie porównany z agentem losowym i heurystyką opartą na progach ryzyka. Interfejs w Pygame pokaże produkt, wynik skanu, decyzję agenta, stan budżetu oraz przebieg uczenia i porównania.
+W ocenie porównano średnią sumę nagród na partię, skuteczność decyzji, odsetek przeoczonych wad, odsetek błędnych odrzuceń i liczbę dodatkowych badań.
 
 \subsection{Uzasadnienie zastosowania uczenia się ze wzmocnieniem}
 
 Problem jest \textbf{sekwencyjny}: w ramach jednej partii agent kontroluje kolejne produkty, a po zleceniu badania szczegółowego może podjąć następną decyzję dotyczącą tej samej płytki. Decyzja o inspekcji wpływa na przyszły stan środowiska, ponieważ zmniejsza budżet pozostały dla kolejnych wyrobów. Decyzje akceptacji i odrzucenia są ostateczne, a ocena skanera bywa niepewna.
 
-Występuje zatem \textbf{konflikt celów}: ograniczenie błędów jakościowych wymaga czasem dodatkowej analizy, ale zasoby na taką analizę są ograniczone. Prosty klasyfikator działający niezależnie dla każdej płytki nie uwzględnia kosztu utraconej możliwości kontroli w przyszłości. Q-learning będzie uczył się strategii maksymalizującej \textbf{długoterminowy zwrot} poprzez wielokrotne epizody i informację zwrotną w postaci nagród i kar. Porównanie z heurystyką pozwoli sprawdzić, czy uczenie jest uzasadnione również praktycznie.
+Inspekcja ma natychmiastowy koszt i może zmniejszyć ryzyko błędnej decyzji. Jednocześnie uszczupla wspólny budżet, więc jej wartość zależy również od liczby płytek pozostałych w partii. Q-learning szacuje \textbf{długoterminowy zwrot} dla decyzji na podstawie nagród obserwowanych w kolejnych epizodach.
 
 \section{Formalizacja problemu RL/MDP}
 
@@ -65,7 +68,7 @@ Występuje zatem \textbf{konflikt celów}: ograniczenie błędów jakościowych 
 
 \textbf{Agent}: dyskretny kontroler inspekcji, który wybiera działanie dla aktualnej płytki na podstawie obserwowanych wyników badań i pozostałego budżetu.
 
-\textbf{Środowisko}: autorski symulator generujący płytki 2D, ich ukrytą zgodność z wymaganiami, wyniki skanowania i nagrody. Generator przechowuje rzeczywiste parametry defektów (np. geometrię rysy i otworów), a reguły tolerancji wyznaczają etykietę \(y\in\{0,1\}\), gdzie \(0\) oznacza płytkę zgodną z wymaganiami, a \(1\) -- wadliwą. \textbf{Etykieta \(y\) nie jest przekazywana agentowi przed końcową decyzją}. Używa jej środowisko do naliczenia nagrody.
+\textbf{Środowisko} generuje liczbowe cechy syntetycznych płytek, odczyty skanerów i nagrody. Przyjęte reguły jakościowe wyznaczają etykietę \(y\in\{0,1\}\), gdzie \(0\) oznacza płytkę poprawną, a \(1\) wadliwą. Środowisko wykorzystuje ukrytą etykietę do naliczania nagrody i oceny decyzji.
 
 Każdy krok realizuje interfejs \texttt{reset()} oraz \texttt{step(action)}. Po \texttt{ACCEPT} albo \texttt{REJECT} środowisko rozlicza decyzję i przechodzi do następnej płytki. Po \texttt{INSPECT} zużywa jedną kontrolę, udostępnia dodatkowy, niedoskonały wynik skanera i pozostaje przy tym samym produkcie. Skanery nie wykonują za agenta decyzji końcowej.
 
@@ -90,9 +93,9 @@ Składowa & Znaczenie \\
 \end{tabular}
 \end{center}
 
-Przykład \(s=(7,3,M,\varnothing)\) oznacza siedem płytek pozostałych do decyzji, trzy dodatkowe kontrole i średnie ryzyko dla płytki dotychczas badanej tylko podstawowo. Wariant \(z\neq\varnothing\) sygnalizuje, że dodatkowy skan już wykonano. Pełne wyniki czterech analizowanych cech będą widoczne w panelu informacyjnym, natomiast \textbf{do tablicy Q trafi ich zwięzłe podsumowanie}. Utrzymuje to niewielką przestrzeń stanów.
+Przykład \(s=(7,3,M,\varnothing)\) oznacza siedem płytek pozostałych do decyzji, trzy dodatkowe kontrole i średnie ryzyko dla płytki po samym skanie podstawowym. Wariant \(z\neq\varnothing\) sygnalizuje wykonanie dodatkowego skanu. Do tablicy Q trafia zwięzłe podsumowanie odczytów, co utrzymuje niewielką przestrzeń obserwacji.
 
-W formalnym ujęciu jakość produktu jest częściowo obserwowalna (problem zbliżony do POMDP). Używana obserwacja \(s_t\) będzie \textbf{przybliżeniem stanu decyzyjnego}, opartym na skategoryzowanych wynikach badań i zasobach. Przy stałych parametrach symulacji posłuży do tablicowego Q-learningu, a ograniczenie wynikające z utraty szczegółów pomiaru zostanie omówione w raporcie. Tabela przechowuje maksymalnie \(10\cdot5\cdot3\cdot3\cdot3=1350\) wartości \(Q(s,a)\), z których część odpowiada niedozwolonym lub nieosiągalnym przypadkom.
+Jakość produktu jest częściowo obserwowalna. Obserwacja \(s_t\) służy jako przybliżenie stanu decyzyjnego. Zestawienie wszystkich wartości współrzędnych obserwacji i akcji daje górne ograniczenie \(10\cdot5\cdot3\cdot3\cdot3=1350\) par. Tablica Q zapisuje odwiedzone pary z dozwolonymi akcjami.
 
 \subsection{Akcje}
 
@@ -109,11 +112,11 @@ Akcja & Działanie i następstwa \\
 \end{tabular}
 \end{center}
 
-Akcja \texttt{INSPECT} jest \textbf{niedostępna}, gdy \(b_t=0\) lub \(z_t\neq\varnothing\), czyli płytka została już sprawdzona dodatkowo. Nie ma możliwości wykonania więcej niż jednego dodatkowego badania tej samej płytki. Wybór akcji i aktualizacja Q będą uwzględniać wyłącznie legalne działania; pozostałe akcje są zawsze dostępne.
+Zbiór legalnych akcji \(\mathcal{A}(s_t)\) zawiera \texttt{ACCEPT} i \texttt{REJECT} w każdym stanie decyzyjnym. Zawiera również \texttt{INSPECT}, gdy \(b_t>0\) i \(z_t=\varnothing\). Agent korzysta z tego zbioru podczas wyboru akcji i aktualizacji Q.
 
 \subsection{Funkcja nagrody}
 
-Środowisko oblicza nagrodę na podstawie wybranej akcji i \textbf{rzeczywistej zgodności z tolerancjami}, a nie na podstawie samego wyniku skanera. Przyjmujemy następujące \textbf{wstępne} wartości:
+Środowisko oblicza nagrodę na podstawie wybranej akcji i rzeczywistej zgodności z tolerancjami. W pierwszej wersji przyjęto następujące wartości.
 \begin{equation}
  r_t=\begin{cases}
  +2, & a_t=\mathrm{ACCEPT}\ \land\ y_t=0,\\
@@ -136,51 +139,36 @@ W jednym epizodzie występuje \textbf{10 decyzji końcowych i najwyżej 4 dodatk
 
 \subsection{Założenia i ograniczenia środowiska}
 
-\textbf{Produkt i tolerancje.} W projekcie kontrolowany będzie jeden typ wyrobu: płytka z czterema otworami. Generator tworzy obrazy prawidłowych płytek oraz cztery grupy nieprawidłowości o losowym natężeniu. O etykiecie produktu decydują \textbf{zdefiniowane wcześniej reguły jakościowe}, np. maksymalna wielkość rysy, dopuszczalne odchylenie otworu i zakres przebarwienia. Prawdziwe pęknięcie i brak otworu zawsze oznaczają wadę; drobne ślady obróbki mogą być akceptowalne. Tolerancje służą wyłącznie do zbudowania wiarygodnej symulacji, nie do certyfikowania rzeczywistych części. Możliwe będzie współwystępowanie kilku śladów na jednej płytce.
+\textbf{Model pomiaru.} Pierwsza wersja symuluje błąd pomiaru na dyskretnych cechach produktu. Podstawowy skan wyznacza umowny wynik ryzyka od 0 do 100, następnie grupowany w kategorie \(L,M,H\). Wynik wyraża nasilenie sygnału według przyjętych progów. Kalibracja do prawdopodobieństwa wady wymagałaby oddzielnych danych.
 
-\textbf{Wyniki skanerów.} Skaner podstawowy oceni w uproszczeniu cztery obszary: linie i rysy, nieregularne pęknięcia, geometrię otworów oraz plamy. Będzie działał na mniej szczegółowym obrazie; skaner dodatkowy skorzysta z dokładniejszego pomiaru. Oba będą obarczone szumem i mogą popełniać błędy. Do analizy 2D przewiduje się proste operacje na obrazie (np. OpenCV), bez trenowania detektora sieciowego. Skaner \textbf{nie otrzyma z generatora informacji o prawdziwych wadach}; analizować będzie tylko obraz. Wstępnie dopuszcza się model statystyczny wyników badań do przetestowania samego środowiska RL, zanim powstanie pełny prosty skaner obrazu.
-
-\textbf{Wynik ryzyka.} Każdy skaner będzie przedstawiał wyniki pomiarów cząstkowych; na ich podstawie zostanie wyznaczony zbiorczy wynik ryzyka. Wyniku nie należy przedstawiać jako rzeczywistego \emph{procentowego prawdopodobieństwa} bez kalibracji. Początkowo będzie to wynik umowny 0--100, a dla Q-learningu zostanie zamieniony na kategorie \(L,M,H\). Jeśli pozwolą na to wyniki testów, oszacowanie prawdopodobieństwa wady będzie kalibrowane na oddzielnym zbiorze syntetycznych przykładów. Do agenta nie trafi prawdziwa etykieta defektu ani informacja o przekroczonych tolerancjach.
-
-\textbf{Ograniczenia i realizacja etapowa.} Model pomija fizyczne własności metalu, rzeczywiste kamery, koszty produkcji oraz złożone defekty przemysłowe. \textbf{Priorytetem jest działający, zweryfikowany agent RL}: (1) generator płytek i etykiet oraz testy środowiska, (2) podstawowy i dodatkowy model obserwacji, (3) agenci losowy, heurystyczny i Q-learning, (4) prosty skaner syntetycznych obrazów, wizualizacja Pygame i eksperymenty. Jeśli etap analizy obrazów okaże się zbyt złożony, będzie uproszczony bez zmiany problemu decyzyjnego i formalizacji RL.
-
-\textbf{Plan uczenia i oceny.} Zostanie zastosowany tablicowy Q-learning z eksploracją \(\varepsilon\)-greedy. Wstępnie przyjmuje się \(\alpha=0{,}1\), \(\gamma=0{,}95\), stopniowe zmniejszanie \(\varepsilon\) od \(1{,}0\) do \(0{,}05\) oraz około 20\,000 epizodów treningowych. Parametry są propozycją, nie ustalonym wynikiem badań. W eksperymentach planuje się porównanie z agentem losowym i regułowym, zmianę budżetu oraz trudności skanowania i analizę liczby przeoczonych wad, błędnych odrzuceń, średniej nagrody i wykorzystania badań. Losowania treningowe i testowe będą rozdzielone, a ziarna losowe zapisane, aby wyniki dało się odtworzyć.
+\textbf{Zakres pierwszej wersji.} Eksperymenty dotyczą symulatora z czterema kategoriami, umownymi tolerancjami i jednym modelem szumu. Planowane rozszerzenia obejmują piątą kategorię, analizę przygotowanych obrazów oraz podgląd decyzji w Pygame. Wnioski z obecnych wyników dotyczą ustawień zastosowanych w symulacji.
 
 
 \section{Implementacja}
 
-\noindent\textbf{Stan realizacji: etap E2.}
-W niniejszej części przedstawiono elementy \emph{rzeczywiście uruchomione i przetestowane} w etapie E2. Wersja ta wykorzystuje statystyczny model obserwacji zamiast analizy obrazów. Nie zawiera jeszcze wytrenowanego agenta Q-learning ani interfejsu graficznego Pygame.
+Pierwsza działająca wersja obejmuje generator partii, statystyczny model skanerów, środowisko decyzyjne, trzech agentów oraz skrypty treningu, ewaluacji i generowania wykresów. Program uruchamia się z poziomu terminala.
 
 \subsection{Struktura repozytorium}
 
-Repozytorium \textbf{DefectDecision-RL} zawiera kod Pythona, eksperymenty, testy, wyniki oraz dokumentację. Najważniejsze pliki etapu E2 są uporządkowane w następujący sposób:
+Najważniejsze pliki repozytorium \textbf{DefectDecision-RL} są uporządkowane według następujących funkcji.
 
-\begin{verbatim}
-DefectDecision-RL/
-|-- src/
-|   |-- plate.py
-|   |-- plate_generator.py
-|   |-- scanner.py
-|   |-- detailed_scanner.py
-|   |-- quality_env.py
-|   |-- random_agent.py
-|   `-- heuristic_agent.py
-|-- experiments/
-|   `-- compare_baselines.py
-|-- tests/
-|   |-- test_quality_env.py
-|   `-- test_env_edge_cases.py
-|-- results/
-|   |-- baseline_episodes.csv
-|   `-- baseline_summary.csv
-|-- report/
-|-- README.md
-|-- requirements.txt
-`-- .gitignore
-\end{verbatim}
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lp{0.72\textwidth}@{}}
+\toprule
+Katalog & Zawartość \\
+\midrule
+\path{src/} & Model płytki, generator, dwa skanery, środowisko i trzej agenci. \\
+\path{experiments/} & Trening, porównania agentów i generowanie wykresów. \\
+\path{tests/} & Testy środowiska i agenta uczącego się. \\
+\path{results/} & Dane i podsumowania eksperymentów w formacie CSV. \\
+\path{report/} & Raport LaTeX oraz wykresy w podkatalogu \path{figures/}. \\
+\bottomrule
+\end{tabular}
+\end{center}
 
-Katalog \texttt{src/} przechowuje klasy domenowe, modele skanerów, środowisko oraz agentów. Skrypty w \texttt{experiments/} wykonują pomiary, \texttt{tests/} zawiera testy jednostkowe, a \texttt{results/} -- wyniki zapisane w formacie CSV. Plik \texttt{requirements.txt} deklaruje zależności środowiska. Katalog \texttt{.venv/} jest lokalny i pomijany przez Git.
+Plik \path{requirements.txt} deklaruje zależności projektu. Plik \path{.gitignore} pomija lokalne środowisko \path{.venv/}.
 
 \subsection{Model produktu i generator partii}
 
@@ -192,7 +180,7 @@ Klasa \texttt{Plate}, zdefiniowana w \texttt{src/plate.py}, przechowuje numer pr
     \item natężenie korozji co najmniej 2.
 \end{itemize}
 
-Są to umowne progi demonstracyjnego symulatora, a nie wymagania rzeczywistego zakładu produkcyjnego. W szczególności obecne \texttt{hole\_errors=1} oznacza już niedopuszczalną wadę. Możliwość dopuszczenia bardzo małych odchyłek geometrycznych, sygnalizowana w propozycji E1, zostanie sprecyzowana w kolejnej wersji generatora obrazów.
+Są to progi umowne, dobrane na potrzeby symulacji. W szczególności \texttt{hole\_errors=1} oznacza już wadę. Przyszły model geometrii pozwoli określić dopuszczalne odchylenia otworu.
 
 Funkcja \texttt{generate\_plates()} w \texttt{src/plate\_generator.py} losuje nowe partie; domyślnie partia zawiera dziesięć płytek. Dla każdej cechy użyto osobnego dyskretnego rozkładu z wagami, np. dla rys poziomy 0--3 mają wagi odpowiednio 55\%, 25\%, 15\% i 5\%. Losowanie może otrzymać ustalone ziarno \texttt{seed}, co umożliwia odtworzenie danych eksperymentu.
 
@@ -200,11 +188,11 @@ Funkcja \texttt{generate\_plates()} w \texttt{src/plate\_generator.py} losuje no
 
 Podstawowy skaner \texttt{BasicScanner} działa na rzeczywistych \emph{liczbowych cechach syntetycznej płytki} i zwraca ich niedoskonałe pomiary. Każda z czterech zmiennych jest niezależnie zakłócana z prawdopodobieństwem 0,25; przy zakłóceniu wynik różni się o jeden poziom, pozostając w przedziale 0--3. Skaner \texttt{DetailedScanner} dziedziczy po skanerze podstawowym, lecz stosuje prawdopodobieństwo błędu 0,05.
 
-Procenty 25\% i 5\% oznaczają \emph{parametry modelu pomiarowego dla pojedynczej cechy}, a nie wynik oceny prawidłowości całej płytki. Na obecnym etapie skanery nie przetwarzają pikseli. Ten stan implementacji odpowiada dopuszczonemu w propozycji E1 prototypowi statystycznemu, poprzedzającemu właściwą analizę obrazów 2D.
+Prawdopodobieństwa 25\% i 5\% dotyczą zakłócenia pojedynczej cechy liczbowej. Na początku partii środowisko przypisuje każdej płytce oba odczyty. Odczyt szczegółowy ujawnia się w obserwacji po akcji \texttt{INSPECT}. Dzięki temu wcześniejsze decyzje o inspekcji zmieniają dostępny budżet, a odczyt konkretnej płytki pozostaje taki sam dla porównywanych agentów.
 
 \subsection{Środowisko decyzyjne}
 
-Środowisko realizuje klasa \texttt{QualityControlEnv}.\par\noindent Jej kod źródłowy znajduje się w pliku \path{src/quality_env.py}. Metoda \texttt{reset()} generuje nową partię, inicjalizuje skanery, ustawia licznik płytek oraz odnawia budżet czterech inspekcji. Metoda \texttt{step(action)} wykonuje legalną akcję i zwraca cztery elementy: nową obserwację, nagrodę, znacznik zakończenia oraz informacje pomocnicze.
+Środowisko realizuje klasa \texttt{QualityControlEnv} w pliku \path{src/quality_env.py}. Metoda \texttt{reset()} generuje partię i przygotowuje odczyty, ustawia licznik płytek oraz odnawia budżet czterech inspekcji. Metoda \texttt{step(action)} wykonuje legalną akcję i zwraca następną obserwację, nagrodę, znacznik końca epizodu i informacje pomocnicze. Funkcja \texttt{valid\_actions()} podaje akcje dostępne w bieżącym stanie.
 
 Obserwacja jest krotką \(s=(n,b,w,z)\), zgodną z rozdziałem 3. Ryzyko \(w\) wyznacza funkcja \texttt{risk\_category()} na podstawie odczytów podstawowego skanera i umownych punktów dla czterech cech. Wynik jest dzielony na kategorie \(L\), \(M\), \(H\); nie jest to skalibrowane prawdopodobieństwo wady. Po wykonaniu akcji \texttt{INSPECT} zmienna \(z\) przyjmuje wartość \texttt{+} albo \texttt{-}, a liczba dostępnych badań maleje o jeden.
 
@@ -222,13 +210,23 @@ Agenci korzystają wyłącznie z obserwacji i listy legalnych działań. Rzeczyw
 
 \subsection{Testy automatyczne}
 
-Poprawność podstawowych mechanizmów sprawdzono biblioteką \texttt{pytest}. Zrealizowano \textbf{18 przypadków testowych}; w ostatnim uruchomieniu wszystkie zakończyły się pomyślnie. Zakres testów obejmuje między innymi inicjalizację i ponowny start epizodu, zgodność zestawu legalnych akcji, ograniczenie budżetu, zakaz podwójnego skanowania, działanie po końcu epizodu, poprawność nagród, konfiguracje brzegowe oraz odtwarzalność dla stałego ziarna losowego.
+Testy \texttt{pytest} obejmują reset środowiska, legalność akcji, budżet, nagrody, stany końcowe i odtwarzalność odczytów. Test regresji sprawdza, czy odczyt drugiej płytki pozostaje taki sam po dwóch różnych decyzjach o kontroli pierwszej. Testy agenta uczącego się sprawdzają wybór legalnych akcji, eksplorację, remisy i oba przypadki aktualizacji Q.
 
-Zaliczenie testów potwierdza zgodność przebadanych przypadków z założeniami, ale nie zastępuje sprawdzenia jakości strategii na większej próbie ani testów przyszłego skanera obrazu.
+\subsection{Agent uczący się}
 
-\subsection{Agent uczący się -- zakres etapu E3}
+Klasa \texttt{QLearningAgent} w pliku \path{src/q_learning_agent.py} przechowuje tablicę Q jako słownik. Kluczem jest para \((s,a)\), a każda dotąd nieodwiedzona para ma wartość początkową \(0\). Po kroku z nagrodą \(r_t\) agent stosuje regułę Q-learningu \cite{sutton_barto,watkins_dayan}.
+\begin{align}
+  Q(s_t,a_t) &\gets Q(s_t,a_t)+\alpha\bigl(u_t-Q(s_t,a_t)\bigr),\\
+  u_t &= \begin{cases}
+    r_t, & \text{po zakończeniu partii},\\
+    r_t+\gamma\max\limits_{a'\in\mathcal{A}(s_{t+1})} Q(s_{t+1},a'),
+      & \text{gdy partia trwa dalej}.
+  \end{cases}
+\end{align}
 
-Na etapie E2 \textbf{nie zaimplementowano jeszcze tablicowego Q-learningu}. Planowana metoda będzie aktualizowała wartości \(Q(s,a)\), korzystając z nagrody, kolejnej obserwacji oraz legalnych działań. Wartości początkowe i harmonogram \(\varepsilon\)-greedy zostaną określone przed eksperymentami E3; proponowane w E1 parametry mają charakter wstępny. Ta podsekcja zostanie rozbudowana po wdrożeniu algorytmu.
+Zastosowano współczynnik uczenia \(\alpha=0{,}1\) i współczynnik dyskontowania \(\gamma=0{,}95\). Przykładowo odrzucenie poprawnej płytki w ostatnim kroku daje \(-4\). Przy początkowej wartości \(Q(s,a)=0\) aktualizacja daje \(0+0{,}1(-4-0)=-0{,}4\).
+
+Agent używa strategii \(\varepsilon\)-greedy. Z prawdopodobieństwem \(\varepsilon\) losuje jedną z legalnych akcji, a w pozostałych krokach wybiera akcję o najwyższej wartości Q. Remisy rozstrzyga losowo wśród najlepszych legalnych akcji. Trening z parametrami eksperymentu zmniejsza \(\varepsilon\) liniowo od \(1{,}00\) do \(0{,}05\) i zachowuje jedną tablicę Q przez wszystkie epizody danej próby. Podczas oceny \(\varepsilon=0\), a wartości tablicy są stałe.
 
 \section{Plan eksperymentów}
 
@@ -245,7 +243,13 @@ Wyniki dla pojedynczych epizodów zapisano w \texttt{results/baseline\_episodes.
     \item \textbf{średnia liczba inspekcji} -- liczba badań dodatkowych na epizod.
 \end{itemize}
 
-\subsection{Planowane eksperymenty E3}
+\subsection{Porównanie trzech strategii}
+
+Pierwsze porównanie wykonano po treningu na 2000 partiach z ziarnem 2026. W badaniu powtarzalności uruchomiono pięć treningów po 2000 partii z ziarnami 2026--2030. Każdy trening zaczynał od nowej tablicy Q i stosował parametry opisane w rozdziale 4. W obu porównaniach z Q-learningiem wykorzystano ten sam zestaw 200 partii testowych, generowany niezależnie od treningu. Dla każdej partii agenci otrzymywali te same płytki i przypisane im odczyty. Agentów bazowych oceniono po razie na tym zestawie.
+
+Skrypt \path{experiments/compare_agents.py} zapisuje wyniki poszczególnych partii pierwszego porównania. Skrypt \path{experiments/compare_agent_seeds.py} zapisuje tabelę wyników dla wszystkich ziaren, średnie i odchylenia standardowe oraz nagrodę z każdego epizodu treningowego. Zmienność raportowana dla Q-learningu odnosi się do pięciu treningów na wspólnych danych testowych.
+
+\subsection{Plan kolejnych eksperymentów}
 
 \begin{center}
 \small
@@ -254,21 +258,21 @@ Wyniki dla pojedynczych epizodów zapisano w \texttt{results/baseline\_episodes.
 \toprule
 Wariant & Zmienna eksperymentalna & Główne miary \\
 \midrule
-B1 (E2) & Strategia: losowa lub heurystyczna & Zwrot, skuteczność, błędy, zużycie inspekcji \\
-B2 (E3) & Strategia: Q-learning wobec obu bazowych & Te same miary na osobnych epizodach testowych \\
-B3 (E3) & Budżet inspekcji i poziom szumu skanerów & Stabilność i wrażliwość polityki na trudność \\
-B4 (E3) & Parametry \(\alpha\), \(\gamma\), \(\varepsilon\) i liczba epizodów & Zbieżność, zwrot, zmienność rezultatów \\
+B3 & Kara za przepuszczenie wady, np. \(-12\), \(-20\), \(-30\) & Odsetki obu błędów i liczba inspekcji \\
+B4 & Budżet inspekcji i siła szumu skanerów, zmieniane osobno & Zwrot, oba rodzaje błędów i wykorzystanie budżetu \\
+B5 & Kolejność tej samej zawartości partii, z odczytami przypisanymi do płytek & Różnice zwrotu i błędów między permutacjami \\
+B6 & Liczba epizodów i ustawienia eksploracji & Krzywa uczenia i wyniki na osobnych partiach \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-W E3 planuje się około 20\,000 epizodów treningowych w wariancie podstawowym, co najmniej kilka niezależnych ziaren treningowych oraz oddzielne zbiory epizodów do oceny końcowej. Szczegółowe wartości hiperparametrów zostaną udokumentowane przy implementacji. Wykres uczenia będzie przygotowany dopiero po rzeczywistym treningu agenta.
+W wariantach z różnymi wagami nagród podstawą porównania będą także odsetki obu błędów i zużycie inspekcji, ponieważ surowe sumy nagród korzystają wtedy z różnych skal. W dalszej wersji rozważany jest zadzior na krawędzi jako piąta kategoria. Plan analizy obrazu obejmuje przygotowanie i pomiar zestawu obrazów przed treningiem, zapis wyekstrahowanych cech oraz zastosowanie szumu pomiarowego podczas uczenia. Oddzielny zestaw z innym oświetleniem i fakturą pozwoli ocenić wrażliwość skanera na artefakty generowania.
 
 \section{Wyniki}
 
 \subsection{Porównanie agentów bazowych w E2}
 
-W tabeli przedstawiono wyniki faktycznie uzyskane dla 1000 epizodów na agenta, odczytane z zapisanych plików CSV.
+W tabeli zachowano archiwalne wyniki E2 dla 1000 epizodów na agenta. Wtedy odczyt szczegółowy powstawał w chwili inspekcji. Do bezpośredniego porównania z Q-learningiem służy wspólny eksperyment z rozdziału~\ref{sec:common-test}.
 
 \begin{center}
 \small
@@ -299,69 +303,111 @@ Dla obu agentów wygenerowano 4804 produkty wadliwe i 5196 poprawnych. Agent los
 
 Dla obu wariantów odtworzono zgodność rozmiarów danych: plik szczegółowy zawiera 2000 wierszy (po jednym na epizod), a każdy epizod obejmuje dziesięć decyzji końcowych. Nie stwierdzono przekroczenia budżetu czterech inspekcji w danych z eksperymentu.
 
+\subsection{Przebieg uczenia Q-learningu}
+
+Rysunek~\ref{fig:q-learning-curve} przedstawia średnią sumę nagród z kolejnych bloków po 100 epizodów. Średnia z pięciu treningów wzrosła z \(-24{,}33\) punktu na partię w pierwszym bloku do \(+16{,}29\) w ostatnim. W tym czasie malała również częstość eksploracji. Umiejętności wyuczonej strategii oceniono oddzielnie przy \(\varepsilon=0\).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/q_learning_curve.png}
+  \caption{Suma nagród na partię w pięciu treningach. Jasne linie pokazują poszczególne próby, a ciemna linia ich średnią.}
+  \label{fig:q-learning-curve}
+\end{figure}
+
+\subsection{Porównanie trzech agentów na wspólnych partiach}
+\label{sec:common-test}
+
+Zestaw testowy zawierał 200 partii obejmujących 961 płytek wadliwych i 1039 poprawnych. W tabeli~\ref{tab:agents-common-test} podano wartości dla strategii bazowych oraz średnią i odchylenie standardowe dla pięciu treningów Q-learningu. Surowe wyniki i agregaty znajdują się w \path{results/agent_seed_comparison_runs.csv} oraz \path{results/agent_seed_comparison_summary.csv}.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{p{0.33\textwidth}rrr}
+    \toprule
+    Miara & Losowy & Heurystyka & Q-learning \\
+    \midrule
+    Średni zwrot na partię & \(-25{,}270\) & \(+16{,}935\) & \(+19{,}930\pm0{,}190\) \\
+    Skuteczność decyzji [\%] & \(49{,}35\) & \(74{,}85\) & \(86{,}20\pm0{,}42\) \\
+    Przeoczone wady [\%] & \(49{,}64\) & \(0{,}94\) & \(4{,}41\pm0{,}14\) \\
+    Błędne odrzucenia [\%] & \(51{,}59\) & \(47{,}55\) & \(22{,}49\pm0{,}88\) \\
+    Inspekcje na partię & \(3{,}060\) & \(1{,}895\) & \(3{,}873\pm0{,}061\) \\
+    \bottomrule
+  \end{tabular}
+  \caption{Wyniki na tym samym zestawie 200 partii. Dla Q-learningu podano średnią i odchylenie standardowe między treningami.}
+  \label{tab:agents-common-test}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.99\textwidth]{figures/agent_error_comparison.png}
+  \caption{Akceptacja wadliwych i odrzucanie poprawnych płytek. Mianowniki stanowią odpowiednio wszystkie płytki wadliwe i wszystkie płytki poprawne.}
+  \label{fig:agent-errors}
+\end{figure}
+
 \subsection{Wyniki testów programu}
 
-W przeprowadzonym uruchomieniu polecenia \texttt{python -m pytest tests -v} uzyskano wynik \textbf{18 passed}. Testy obejmowały zarówno standardowe działanie środowiska, jak i sytuacje graniczne: zerowy budżet, jednoelementową partię, nielegalne działanie oraz wszystkie przypadki przydzielania nagród.
+Uruchomienie testów zakończyło się wynikiem \textbf{24 passed}. Ponowne uruchomienie eksperymentu z tymi samymi ziarnami odtworzyło pliki CSV, a skrypt wykresów odtworzył oba pliki PNG.
 
 \section{Analiza i wnioski}
 
-W aktualnym modelu agent heurystyczny uzyskał średni zwrot o \(40{,}884\) punktu wyższy niż agent losowy i zwiększył skuteczność decyzji o \(22{,}50\) punktu procentowego. Jednocześnie zużywał przeciętnie mniej zasobów dodatkowej kontroli (1,781 wobec 3,095 na partię).
+We wszystkich pięciu treningach Q-learning osiągnął na wspólnym zestawie testowym wyższą średnią nagrodę niż obie strategie bazowe. Wyniki Q-learningu mieściły się między \(+19{,}705\) a \(+20{,}115\) punktu na partię. Przeciętna przewaga nad heurystyką wyniosła \(2{,}995\) punktu, a skuteczność decyzji wzrosła o \(11{,}35\) punktu procentowego.
 
-Najbardziej widoczną korzyścią heurystyki jest ograniczenie akceptacji wadliwych płytek: odsetek przeoczonych wad zmniejszył się z 50,21\% do 0,87\%. Uzyskano to jednak kosztem dużej liczby odrzuceń poprawnych produktów: 51,02\% wobec 48,71\% dla agenta losowego. Wynika to między innymi ze strategii automatycznego odrzucania przy kategorii wysokiego ryzyka oraz z niedoskonałości podstawowego skanera. W szczególności zakłócenie pomiaru otworu albo pęknięcia z wartości 0 do 1 prowadzi już do wysokiego umownego ryzyka, choć rzeczywista płytka może być prawidłowa.
+Rysunek~\ref{fig:agent-errors} pokazuje, z czego składa się ta zmiana. Q-learning odrzucał o \(25{,}06\) punktu procentowego mniej poprawnych płytek i przepuszczał o \(3{,}47\) punktu procentowego więcej wadliwych płytek. Średnio wykorzystywał \(3{,}873\) z czterech dodatkowych badań na partię. Wynik pokazuje, że przy obecnych wagach korzyści z ograniczenia błędnych odrzuceń i poprawnych decyzji przeważyły koszt częstszych inspekcji i dodatkowych przeoczeń.
 
-\textbf{Wniosek E2:} środowisko tworzy sensowny problem decyzyjny o ograniczonym zasobie informacji. Prosta heurystyka przewyższa decyzje losowe, ale nie zapewnia optymalnego bilansu błędów i kosztów. Uzasadnia to dalsze eksperymenty nad algorytmem Q-learning, którego celem będzie wyuczenie polityki lepiej wykorzystującej budżet w całym epizodzie. Nie przesądza to jednak, że algorytm uczący się okaże się lepszy -- wymaga to empirycznej weryfikacji w E3.
+Heurystyka odrzuca płytkę przy wysokim ryzyku już po skanie podstawowym. Zakłócenie odczytu pęknięć lub błędów otworów z poziomu 0 do 1 wystarcza do uzyskania tej kategorii. To jeden z mechanizmów zwiększających liczbę błędnych odrzuceń. Kolejny eksperyment sprawdzi, czy większa kara za przepuszczenie wady zmniejszy liczbę takich błędów u agenta uczącego się i jak wpłynie na odrzucenia poprawnych płytek.
 
+Podane odchylenia opisują wpływ ziarna treningu przy ustalonym zestawie testowym. Wnioski dotyczą obecnego modelu skanowania i przyjętych kosztów. Ocena kolejności płytek, nowych warunków skanowania i dodatkowych kategorii wymaga dalszych eksperymentów.
+
+\clearpage
 \section{Instrukcja uruchomienia}
 
-Do odtworzenia etapu E2 potrzebne są Python 3.12 oraz Git.\par\noindent Biblioteki projektu wymienia plik \texttt{requirements.txt}.\par\noindent Po sklonowaniu publicznego repozytorium należy wykonać w terminalu PowerShell:
+Do uruchomienia projektu potrzebne są Python 3.12 oraz Git. Plik \path{requirements.txt} zawiera zależności, w tym \texttt{pytest} i Matplotlib. Pierwsze cztery polecenia przygotowują środowisko. Kolejne uruchamiają demonstrację, trening, oba porównania, wykresy i testy.
+\begin{samepage}
+\small
 \begin{verbatim}
 git clone https://github.com/KciamiK/DefectDecision-RL.git
 cd DefectDecision-RL
 py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+.\.venv\Scripts\python.exe src\quality_env.py
+.\.venv\Scripts\python.exe experiments\train_q_learning.py
+.\.venv\Scripts\python.exe experiments\compare_agents.py
+.\.venv\Scripts\python.exe experiments\compare_agent_seeds.py
+.\.venv\Scripts\python.exe experiments\plot_results.py
+.\.venv\Scripts\python.exe -m pytest tests -v
 \end{verbatim}
+\end{samepage}
 
-Jeżeli lokalne zasady PowerShell blokują aktywację, można w \emph{bieżącej sesji} wykonać \texttt{Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass} i ponowić aktywację. Nie ma potrzeby zmiany globalnych ustawień systemu.
-
-\begin{verbatim}
-python src\quality_env.py
-python src\random_agent.py
-python src\heuristic_agent.py
-python experiments\compare_baselines.py
-python -m pytest tests -v
-\end{verbatim}
-
-Pierwsze trzy polecenia uruchamiają demonstracje, czwarte odtwarza eksperyment z 1000 epizodów na agenta i zapisuje pliki CSV w katalogu \texttt{results/}, a ostatnie uruchamia 18 przypadków testowych. Odwzorowanie wyników wymaga niezmienionego kodu generatora, konfiguracji oraz ziaren losowych podanych w skrypcie.
+Skrypty porównawcze zapisują pliki CSV w \path{results/}. Skrypt wykresów odczytuje wyniki pięciu prób i zapisuje pliki PNG w \path{report/figures/}. Archiwalny eksperyment E2 jest dostępny w historii Git w wersji \texttt{c994139}.
 
 \section{Wsparcie AI}
 
-W trakcie realizacji E1 i E2 wykorzystywano \textbf{ChatGPT (model GPT-6)} do konsultowania formalizacji problemu, przygotowania i wyjaśniania kodu Pythona, projektowania testów, interpretacji wyników oraz redakcji dokumentacji LaTeX. Wsparcie to było elementem procesu projektowego, a nie samodzielnym potwierdzeniem poprawności programu. Kod został uruchomiony lokalnie, a testy i eksperymenty zweryfikowano na wynikach z terminala i plikach CSV.
+Do konsultowania formalizacji problemu, przygotowania kodu i testów oraz redakcji raportu wykorzystano ChatGPT i Codex. Autor uruchomił demonstrację środowiska, trening i porównanie pięciu prób w lokalnym terminalu. Wyniki sprawdzono na wyjściu programu, w testach oraz w plikach CSV.
 
 \begin{center}
 \small
 \renewcommand{\arraystretch}{1.2}
-\begin{tabular}{p{0.23\textwidth}p{0.23\textwidth}p{0.43\textwidth}}
+\begin{tabular}{p{0.22\textwidth}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.46\textwidth}}
 \toprule
 Okres & Narzędzie & Zastosowanie \\
 \midrule
 5--7 XI 2026 & ChatGPT / GPT-6 & Pomoc przy strukturze repozytorium, modelu produktu, skanerach, środowisku i testach E2 \\
 8 XI 2026 & ChatGPT / GPT-6 & Agenci bazowi, skrypt eksperymentów, interpretacja wyników, dokumentowanie E2 \\
+1 XII 2026 & Codex / GPT-6 & Poprawka przypisania odczytów, Q-learning, testy, eksperymenty, wykresy i aktualizacja raportu \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-\noindent\textbf{Dokumentacja transkryptów:} należy przed oddaniem zachować pełną historię rozmów ze wskazaniem dat i modelu, a gdy narzędzie umożliwia udostępnienie rozmowy -- dołączyć do repozytorium lub raportu rzeczywisty link do jej udostępnienia. Linku nie wpisano automatycznie, ponieważ nie został przekazany.
+Udostępnione rozmowy źródłowe obejmują \href{https://chatgpt.com/share/6b0ea60d-e6e0-83eb-87e0-54842295a375}{wybór i formalizację tematu}, \href{https://chatgpt.com/share/6b0ea62b-17a4-83eb-8faf-2be6aed7480d}{plan i implementację E2} oraz \href{https://chatgpt.com/share/6b0ea641-5440-83ed-a1b9-388f079e001e}{opis zakresu projektu}. Przebieg pracy nad pierwszą działającą wersją opisuje historia sesji Codex z 1 grudnia 2026 r.
 
-\noindent\textbf{Weryfikacja:} samodzielna kontrola uruchamiania skryptów, wykonanie 18 testów, odczyt wyników dwóch strategii bazowych oraz decyzje o dalszym zakresie implementacji pozostają odpowiedzialnością autora projektu. Opis wsparcia AI powinien zostać uzupełniony, jeżeli w dalszych etapach pojawią się kolejne sesje lub narzędzia.
-
-\section{Literatura}
-
-W tej sekcji należy wskazać wykorzystane źródła: książki, artykuły naukowe, dokumentację bibliotek, materiały wykładowe oraz inne źródła użyte podczas pracy nad projektem.
-
+\renewcommand{\refname}{Literatura}
 \begin{thebibliography}{9}
 \bibitem{sutton_barto}
 R. S. Sutton, A. G. Barto, \textit{Reinforcement Learning: An Introduction}, 2nd ed., MIT Press, 2018.
+\bibitem{watkins_dayan}
+C. J. C. H. Watkins, P. Dayan, \href{https://www.gatsby.ucl.ac.uk/~dayan/papers/wd92.html}{\textit{Q-learning}}, Machine Learning 8, s. 279--292, 1992.
 \end{thebibliography}
 
 \end{document}

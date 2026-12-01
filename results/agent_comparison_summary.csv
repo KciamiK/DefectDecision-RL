@@ -1,0 +1,4 @@
+agent,episodes,mean_reward,accuracy_pct,missed_defect_rate_pct,false_rejection_rate_pct,mean_inspections,training_episodes,experiment_seed
+Random,200,-25.27,49.35,49.64,51.59,3.06,2000,2026
+Heuristic,200,16.935,74.85,0.94,47.55,1.895,2000,2026
+Q-learning,200,20.08,86.6,4.47,21.66,3.93,2000,2026

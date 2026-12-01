@@ -32,6 +32,10 @@ def run_episode(agent_name, seed):
     else:
         raise ValueError("Nieznany agent.")
 
+    return {"agent": agent_name, "seed": seed, **measure_episode(env, agent)}
+
+
+def measure_episode(env, agent):
     state = env.reset()
 
     total_reward = 0
@@ -47,7 +51,7 @@ def run_episode(agent_name, seed):
             env.valid_actions()
         )
 
-        state, reward, done, info = env.step(action)
+        state, reward, _, info = env.step(action)
         total_reward += reward
 
         if action == INSPECT:
@@ -74,8 +78,6 @@ def run_episode(agent_name, seed):
     assert inspections <= env.inspection_budget
 
     return {
-        "agent": agent_name,
-        "seed": seed,
         "reward": total_reward,
         "decisions": decisions,
         "correct": correct_decisions,

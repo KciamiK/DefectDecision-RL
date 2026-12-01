@@ -81,22 +81,23 @@ class QualityControlEnv:
             seed=self.rng.randrange(2**32),
         )
 
-        self.basic_scanner = BasicScanner(
+        basic_scanner = BasicScanner(
             seed=self.rng.randrange(2**32)
         )
 
-        self.detailed_scanner = DetailedScanner(
+        detailed_scanner = DetailedScanner(
             seed=self.rng.randrange(2**32)
         )
+
+        # Losuj odczyty raz dla calej partii, niezaleznie od decyzji agenta.
+        self._basic_scans = [basic_scanner.scan(plate) for plate in self.plates]
+        self._detailed_scans = [detailed_scanner.scan(plate) for plate in self.plates]
 
         self.index = 0
         self.remaining_budget = self.inspection_budget
+        self.basic_scan = self._basic_scans[self.index]
         self.detailed_scan = None
         self.done = False
-
-        self.basic_scan = self.basic_scanner.scan(
-            self.plates[self.index]
-        )
 
         return self._observation()
 
@@ -125,9 +126,7 @@ class QualityControlEnv:
         if action == INSPECT:
             self.remaining_budget -= 1
 
-            self.detailed_scan = self.detailed_scanner.scan(
-                self.plates[self.index]
-            )
+            self.detailed_scan = self._detailed_scans[self.index]
 
             return self._observation(), -1, False, {
                 "action": "INSPECT"
@@ -156,9 +155,7 @@ class QualityControlEnv:
             return None, reward, True, info
 
         self.detailed_scan = None
-        self.basic_scan = self.basic_scanner.scan(
-            self.plates[self.index]
-        )
+        self.basic_scan = self._basic_scans[self.index]
 
         return self._observation(), reward, False, info
 
