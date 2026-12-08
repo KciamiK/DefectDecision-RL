@@ -1,8 +1,14 @@
 import random
 
 
+DEFAULT_ALPHA = 0.1
+DEFAULT_GAMMA = 0.95
+
+
 class QLearningAgent:
-    def __init__(self, alpha=0.1, gamma=0.95, seed=None):
+    def __init__(self, alpha=DEFAULT_ALPHA, gamma=DEFAULT_GAMMA, seed=None):
+        if not (0 <= alpha <= 1 and 0 <= gamma <= 1):
+            raise ValueError("Alpha i gamma musza byc od 0 do 1.")
         self.alpha = alpha
         self.gamma = gamma
         self.rng = random.Random(seed)

@@ -4,8 +4,11 @@ from plate import Plate
 from plate_generator import generate_plates
 
 
+DEFAULT_BASIC_ERROR = 0.25
+
+
 class BasicScanner:
-    def __init__(self, error_probability=0.25, seed=None):
+    def __init__(self, error_probability=DEFAULT_BASIC_ERROR, seed=None):
         if not 0 <= error_probability <= 1:
             raise ValueError(
                 "Prawdopodobienstwo bledu musi byc od 0 do 1."

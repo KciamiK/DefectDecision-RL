@@ -2,10 +2,13 @@ from scanner import BasicScanner
 from plate_generator import generate_plates
 
 
+DEFAULT_DETAILED_ERROR = 0.05
+
+
 class DetailedScanner(BasicScanner):
-    def __init__(self, seed=None):
+    def __init__(self, seed=None, *, error_probability=DEFAULT_DETAILED_ERROR):
         super().__init__(
-            error_probability=0.05,
+            error_probability=error_probability,
             seed=seed
         )
 

@@ -1,22 +1,48 @@
 import random
+from dataclasses import dataclass
 
-from detailed_scanner import DetailedScanner
+from detailed_scanner import DEFAULT_DETAILED_ERROR, DetailedScanner
 from plate_generator import generate_plates
-from scanner import BasicScanner
+from scanner import DEFAULT_BASIC_ERROR, BasicScanner
 
 
 ACCEPT = 0
 REJECT = 1
 INSPECT = 2
+DEFAULT_BATCH_SIZE = 10
+DEFAULT_INSPECTION_BUDGET = 4
+
+
+@dataclass(frozen=True)
+class RewardConfig:
+    accept_good: int = 2
+    accept_defective: int = -12
+    reject_good: int = -4
+    reject_defective: int = 5
+    inspect: int = -1
 
 
 class QualityControlEnv:
-    def __init__(self, batch_size=10, inspection_budget=4, seed=None):
+    def __init__(
+        self,
+        batch_size=DEFAULT_BATCH_SIZE,
+        inspection_budget=DEFAULT_INSPECTION_BUDGET,
+        seed=None,
+        *,
+        rewards=RewardConfig(),
+        basic_error=DEFAULT_BASIC_ERROR,
+        detailed_error=DEFAULT_DETAILED_ERROR,
+    ):
         if batch_size < 1 or inspection_budget < 0:
             raise ValueError("Niepoprawny rozmiar partii lub budzet.")
+        if not (0 <= basic_error <= 1 and 0 <= detailed_error <= 1):
+            raise ValueError("Prawdopodobienstwo bledu skanera musi byc od 0 do 1.")
 
         self.batch_size = batch_size
         self.inspection_budget = inspection_budget
+        self.rewards = rewards
+        self.basic_error = basic_error
+        self.detailed_error = detailed_error
         self.rng = random.Random(seed)
 
         self.plates = []
@@ -82,10 +108,12 @@ class QualityControlEnv:
         )
 
         basic_scanner = BasicScanner(
+            error_probability=self.basic_error,
             seed=self.rng.randrange(2**32)
         )
 
         detailed_scanner = DetailedScanner(
+            error_probability=self.detailed_error,
             seed=self.rng.randrange(2**32)
         )
 
@@ -128,16 +156,16 @@ class QualityControlEnv:
 
             self.detailed_scan = self._detailed_scans[self.index]
 
-            return self._observation(), -1, False, {
+            return self._observation(), self.rewards.inspect, False, {
                 "action": "INSPECT"
             }
 
         defective = self.plates[self.index].is_defective()
 
         if action == ACCEPT:
-            reward = -12 if defective else 2
+            reward = self.rewards.accept_defective if defective else self.rewards.accept_good
         else:
-            reward = 5 if defective else -4
+            reward = self.rewards.reject_defective if defective else self.rewards.reject_good
 
         info = {
             "action": "ACCEPT" if action == ACCEPT else "REJECT",

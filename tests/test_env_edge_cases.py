@@ -12,6 +12,7 @@ sys.path.insert(
 from plate import Plate
 from quality_env import (
     QualityControlEnv,
+    RewardConfig,
     ACCEPT,
     REJECT,
     INSPECT,
@@ -23,6 +24,8 @@ from quality_env import (
     [
         {"batch_size": 0},
         {"inspection_budget": -1},
+        {"basic_error": 1.01},
+        {"detailed_error": -0.01},
     ],
 )
 def test_invalid_configuration(configuration):
@@ -144,3 +147,35 @@ def test_all_final_decision_rewards(
     assert info["correct"] == expected_correct
     assert done is True
     assert state is None
+
+
+@pytest.mark.parametrize(
+    "defective, action, expected_reward",
+    [(False, ACCEPT, 3), (True, ACCEPT, -20), (True, REJECT, 8), (False, REJECT, -6)],
+)
+def test_custom_decision_rewards(defective, action, expected_reward):
+    rewards = RewardConfig(accept_good=3, accept_defective=-20, reject_good=-6, reject_defective=8)
+    env = QualityControlEnv(batch_size=1, seed=42, rewards=rewards)
+    env.reset()
+    env.plates[0] = Plate(number=1, scratches=2 if defective else 0)
+
+    _, reward, _, _ = env.step(action)
+
+    assert reward == expected_reward
+
+
+@pytest.mark.parametrize("basic_error, detailed_error", [(0, 1), (1, 0)])
+def test_scanner_errors_and_inspection_reward_are_configurable(basic_error, detailed_error):
+    env = QualityControlEnv(
+        batch_size=1, inspection_budget=1, seed=42,
+        rewards=RewardConfig(inspect=-3), basic_error=basic_error, detailed_error=detailed_error,
+    )
+    env.reset()
+
+    _, reward, _, _ = env.step(INSPECT)
+
+    assert reward == -3
+    assert env.remaining_budget == 0
+    for measurement, error in [(env.basic_scan, basic_error), (env.detailed_scan, detailed_error)]:
+        for feature, observed in measurement.items():
+            assert abs(observed - getattr(env.plates[0], feature)) == error
