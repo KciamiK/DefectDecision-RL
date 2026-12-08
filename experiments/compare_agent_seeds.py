@@ -18,6 +18,19 @@ METRIC_PRECISION = {
 }
 
 
+def run_training_trial(training_seed, training_episodes, evaluation_seed, test_episodes, **env_options):
+    _, _, env_seed, action_seed = experiment_seeds(evaluation_seed)
+    policy, rewards = train_policy(training_episodes, training_seed, action_seed, **env_options)
+    records = compare({"Q-learning": policy}, env_seed, test_episodes, **env_options)
+    result = {
+        **summarize(records, "Q-learning"),
+        "training_seed": training_seed,
+        "training_episodes": training_episodes,
+        "evaluation_seed": evaluation_seed,
+    }
+    return result, rewards
+
+
 def summarize_runs(runs, agent_name):
     agent_runs = [row for row in runs if row["agent"] == agent_name]
     first_run = agent_runs[0]
@@ -65,18 +78,14 @@ def main():
 
     training_history = []
     for training_seed in args.training_seeds:
-        policy, rewards = train_policy(args.episodes, training_seed, action_seed)
+        result, rewards = run_training_trial(
+            training_seed, args.episodes, args.evaluation_seed, args.test_episodes
+        )
+        runs.append(result)
         training_history.extend(
             {"training_seed": training_seed, "episode": number, "reward": reward}
             for number, reward in enumerate(rewards, start=1)
         )
-        records = compare({"Q-learning": policy}, env_seed, args.test_episodes)
-        runs.append({
-            **summarize(records, "Q-learning"),
-            "training_seed": training_seed,
-            "training_episodes": args.episodes,
-            "evaluation_seed": args.evaluation_seed,
-        })
 
     summaries = [summarize_runs(runs, name) for name in (*baselines, "Q-learning")]
     args.output_dir.mkdir(parents=True, exist_ok=True)

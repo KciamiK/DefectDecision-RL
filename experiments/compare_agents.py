@@ -17,19 +17,22 @@ def baseline_policies(evaluation_action_seed):
     }
 
 
-def train_policy(episode_count, training_seed, evaluation_action_seed):
+def train_policy(episode_count, training_seed, evaluation_action_seed, **env_options):
     training_env_seed, training_action_seed, _, _ = experiment_seeds(training_seed)
     learner = QLearningAgent(seed=training_action_seed)
-    rewards = train(learner, QualityControlEnv(seed=training_env_seed), episode_count)
+    training_env = QualityControlEnv(seed=training_env_seed, **env_options)
+    rewards = train(learner, training_env, episode_count)
 
     policy = QLearningAgent(seed=evaluation_action_seed)
     policy.q_values = learner.q_values
     return policy, rewards
 
 
-def compare(policies, env_seed, episode_count):
+def compare(policies, env_seed, episode_count, **env_options):
     # Wszystkie srodowiska generuja te same partie i odczyty w tej samej kolejnosci.
-    environments = {name: QualityControlEnv(seed=env_seed) for name in policies}
+    environments = {
+        name: QualityControlEnv(seed=env_seed, **env_options) for name in policies
+    }
     records = []
 
     for episode_number in range(1, episode_count + 1):
