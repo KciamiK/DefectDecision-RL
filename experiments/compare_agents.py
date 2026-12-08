@@ -2,10 +2,10 @@ import argparse
 from pathlib import Path
 
 from compare_baselines import RESULTS_DIR, measure_episode, save_csv, summarize
-from train_q_learning import EVALUATION_EPISODES, TRAINING_EPISODES, experiment_seeds, train
+from train_q_learning import END_EPSILON, EVALUATION_EPISODES, TRAINING_EPISODES, experiment_seeds, train
 
 from heuristic_agent import HeuristicAgent
-from q_learning_agent import QLearningAgent
+from q_learning_agent import DEFAULT_ALPHA, DEFAULT_GAMMA, QLearningAgent
 from quality_env import QualityControlEnv
 from random_agent import RandomAgent
 
@@ -17,11 +17,20 @@ def baseline_policies(evaluation_action_seed):
     }
 
 
-def train_policy(episode_count, training_seed, evaluation_action_seed, **env_options):
+def train_policy(
+    episode_count,
+    training_seed,
+    evaluation_action_seed,
+    *,
+    alpha=DEFAULT_ALPHA,
+    gamma=DEFAULT_GAMMA,
+    end_epsilon=END_EPSILON,
+    **env_options,
+):
     training_env_seed, training_action_seed, _, _ = experiment_seeds(training_seed)
-    learner = QLearningAgent(seed=training_action_seed)
+    learner = QLearningAgent(alpha=alpha, gamma=gamma, seed=training_action_seed)
     training_env = QualityControlEnv(seed=training_env_seed, **env_options)
-    rewards = train(learner, training_env, episode_count)
+    rewards = train(learner, training_env, episode_count, end_epsilon=end_epsilon)
 
     policy = QLearningAgent(seed=evaluation_action_seed)
     policy.q_values = learner.q_values

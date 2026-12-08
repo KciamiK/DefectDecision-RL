@@ -48,6 +48,24 @@ def summarize_runs(runs, agent_name):
     return summary
 
 
+def compare_variants(variants, variant_column, training_episodes, test_episodes):
+    runs = []
+    summaries = []
+    for variant, env_options in variants.items():
+        variant_runs = []
+        for seed in TRAINING_SEEDS:
+            result, _ = run_training_trial(
+                seed, training_episodes, EVALUATION_SEED, test_episodes, **env_options
+            )
+            variant_runs.append({variant_column: variant, **result})
+        runs.extend(variant_runs)
+        summaries.append({
+            variant_column: variant,
+            **summarize_runs(variant_runs, "Q-learning"),
+        })
+    return runs, summaries
+
+
 def main():
     parser = argparse.ArgumentParser(description="Porownanie wynikow dla wielu ziaren treningu.")
     parser.add_argument("--training-seeds", type=int, nargs="+", default=TRAINING_SEEDS)

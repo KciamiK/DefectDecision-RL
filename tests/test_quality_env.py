@@ -81,6 +81,38 @@ def test_detailed_scan_is_independent_of_previous_inspections():
     assert inspected_first.detailed_scan == skipped_first.detailed_scan
 
 
+def test_plate_reordering_keeps_both_scans_and_plate_number():
+    original = QualityControlEnv(batch_size=3, inspection_budget=3, seed=42)
+    reordered = QualityControlEnv(
+        batch_size=3, inspection_budget=3, seed=42, plate_order=lambda risks: (2, 0, 1)
+    )
+
+    def inspect_batch(env):
+        env.reset()
+        observations = {}
+        while not env.done:
+            basic_scan = env.basic_scan
+            env.step(INSPECT)
+            detailed_scan = env.detailed_scan
+            _, reward, _, info = env.step(ACCEPT)
+            observations[info["plate_number"]] = (basic_scan, detailed_scan, reward)
+        return observations
+
+    original_observations = inspect_batch(original)
+    reordered_observations = inspect_batch(reordered)
+
+    assert list(original_observations) == [1, 2, 3]
+    assert list(reordered_observations) == [3, 1, 2]
+    assert original_observations == reordered_observations
+
+
+def test_plate_order_rejects_repeated_indices():
+    env = QualityControlEnv(batch_size=3, seed=42, plate_order=lambda risks: (0, 0, 2))
+
+    with pytest.raises(ValueError, match="Kolejnosc"):
+        env.reset()
+
+
 def test_inspection_budget():
     env = QualityControlEnv(
         batch_size=3,

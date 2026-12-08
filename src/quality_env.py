@@ -32,6 +32,7 @@ class QualityControlEnv:
         rewards=RewardConfig(),
         basic_error=DEFAULT_BASIC_ERROR,
         detailed_error=DEFAULT_DETAILED_ERROR,
+        plate_order=None,
     ):
         if batch_size < 1 or inspection_budget < 0:
             raise ValueError("Niepoprawny rozmiar partii lub budzet.")
@@ -43,6 +44,7 @@ class QualityControlEnv:
         self.rewards = rewards
         self.basic_error = basic_error
         self.detailed_error = detailed_error
+        self.plate_order = plate_order
         self.rng = random.Random(seed)
 
         self.plates = []
@@ -102,7 +104,7 @@ class QualityControlEnv:
         )
 
     def reset(self):
-        self.plates = generate_plates(
+        plates = generate_plates(
             count=self.batch_size,
             seed=self.rng.randrange(2**32),
         )
@@ -118,8 +120,21 @@ class QualityControlEnv:
         )
 
         # Losuj odczyty raz dla calej partii, niezaleznie od decyzji agenta.
-        self._basic_scans = [basic_scanner.scan(plate) for plate in self.plates]
-        self._detailed_scans = [detailed_scanner.scan(plate) for plate in self.plates]
+        basic_scans = [basic_scanner.scan(plate) for plate in plates]
+        detailed_scans = [detailed_scanner.scan(plate) for plate in plates]
+
+        if self.plate_order is not None:
+            risks = tuple(self.risk_category(scan) for scan in basic_scans)
+            order = tuple(self.plate_order(risks))
+            if sorted(order) != list(range(self.batch_size)):
+                raise ValueError("Kolejnosc musi zawierac kazdy indeks plytki dokladnie raz.")
+            plates = [plates[index] for index in order]
+            basic_scans = [basic_scans[index] for index in order]
+            detailed_scans = [detailed_scans[index] for index in order]
+
+        self.plates = plates
+        self._basic_scans = basic_scans
+        self._detailed_scans = detailed_scans
 
         self.index = 0
         self.remaining_budget = self.inspection_budget
@@ -160,7 +175,8 @@ class QualityControlEnv:
                 "action": "INSPECT"
             }
 
-        defective = self.plates[self.index].is_defective()
+        plate = self.plates[self.index]
+        defective = plate.is_defective()
 
         if action == ACCEPT:
             reward = self.rewards.accept_defective if defective else self.rewards.accept_good
@@ -169,7 +185,7 @@ class QualityControlEnv:
 
         info = {
             "action": "ACCEPT" if action == ACCEPT else "REJECT",
-            "plate_number": self.index + 1,
+            "plate_number": plate.number,
             "correct": (action == REJECT) == defective,
         }
 

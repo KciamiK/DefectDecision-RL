@@ -1,7 +1,7 @@
 import argparse
 from pathlib import Path
 
-from compare_agent_seeds import EVALUATION_SEED, TRAINING_SEEDS, run_training_trial, summarize_runs
+from compare_agent_seeds import EVALUATION_SEED, TRAINING_SEEDS, compare_variants
 from compare_baselines import RESULTS_DIR, save_csv
 from train_q_learning import EVALUATION_EPISODES, TRAINING_EPISODES
 
@@ -20,21 +20,13 @@ def main():
     if args.episodes < 1 or args.test_episodes < 1:
         parser.error("--episodes i --test-episodes musza byc liczbami dodatnimi.")
 
-    runs = []
-    summaries = []
-    for penalty in PENALTIES:
-        rewards = RewardConfig(accept_defective=penalty)
-        variant_runs = []
-        for seed in TRAINING_SEEDS:
-            result, _ = run_training_trial(
-                seed, args.episodes, EVALUATION_SEED, args.test_episodes, rewards=rewards
-            )
-            variant_runs.append({"accept_defective_penalty": penalty, **result})
-        runs.extend(variant_runs)
-        summaries.append({
-            "accept_defective_penalty": penalty,
-            **summarize_runs(variant_runs, "Q-learning"),
-        })
+    variants = {
+        penalty: {"rewards": RewardConfig(accept_defective=penalty)}
+        for penalty in PENALTIES
+    }
+    runs, summaries = compare_variants(
+        variants, "accept_defective_penalty", args.episodes, args.test_episodes
+    )
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     save_csv(args.output_dir / "reward_penalty_runs.csv", runs)

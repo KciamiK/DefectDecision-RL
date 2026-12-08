@@ -18,6 +18,16 @@ TEXT_COLOR = "#172b3b"
 SECONDARY_TEXT = "#4e6473"
 GRID_COLOR = "#dbe5ea"
 Q_COLOR = "#116b65"
+PLOT_STYLE = {
+    "text.color": TEXT_COLOR,
+    "axes.labelcolor": TEXT_COLOR,
+    "axes.edgecolor": "#9daeb7",
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "axes.axisbelow": True,
+    "xtick.color": SECONDARY_TEXT,
+    "ytick.color": SECONDARY_TEXT,
+}
 AGENTS = (
     ("Q-learning", "Q-learning", Q_COLOR),
     ("Heuristic", "Heurystyka", "#bd632b"),
@@ -136,16 +146,7 @@ def main():
     errors = read_rows(args.results_dir / "agent_seed_comparison_summary.csv")
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
-    with plt.rc_context({
-        "text.color": TEXT_COLOR,
-        "axes.labelcolor": TEXT_COLOR,
-        "axes.edgecolor": "#9daeb7",
-        "axes.spines.top": False,
-        "axes.spines.right": False,
-        "axes.axisbelow": True,
-        "xtick.color": SECONDARY_TEXT,
-        "ytick.color": SECONDARY_TEXT,
-    }):
+    with plt.rc_context(PLOT_STYLE):
         plot_learning(learning, args.output_dir / "q_learning_curve.png")
         plot_errors(errors, args.output_dir / "agent_error_comparison.png")
     print(f"Zapisano wykresy w {args.output_dir.resolve()}")

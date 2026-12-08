@@ -1,0 +1,5 @@
+plate_order,agent,runs,test_episodes,training_episodes,evaluation_seed,mean_reward,mean_reward_sd,accuracy_pct,accuracy_pct_sd,missed_defect_rate_pct,missed_defect_rate_pct_sd,false_rejection_rate_pct,false_rejection_rate_pct_sd,mean_inspections,mean_inspections_sd,mean_absolute_reward_change
+original,Q-learning,5,200,2000,2026,19.93,0.19,86.2,0.42,4.41,0.14,22.49,0.88,3.873,0.061,0
+reversed,Q-learning,5,200,2000,2026,19.861,0.246,86.3,0.37,4.64,0.05,22.08,0.74,3.881,0.055,4.529
+high_risk_first,Q-learning,5,200,2000,2026,19.544,0.124,84.24,0.52,4.08,0.16,26.57,1.04,3.259,0.216,3.522
+low_risk_first,Q-learning,5,200,2000,2026,18.934,1.119,82.34,3.74,4.14,0.57,30.17,7.63,2.696,0.973,4.206
