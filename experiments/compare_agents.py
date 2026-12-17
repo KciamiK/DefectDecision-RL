@@ -2,7 +2,7 @@ import argparse
 from pathlib import Path
 
 from compare_baselines import RESULTS_DIR, measure_episode, save_csv, summarize
-from train_q_learning import END_EPSILON, EVALUATION_EPISODES, TRAINING_EPISODES, experiment_seeds, train
+from train_q_learning import END_EPSILON, EVALUATION_EPISODES, START_EPSILON, TRAINING_EPISODES, experiment_seeds, train
 
 from heuristic_agent import HeuristicAgent
 from q_learning_agent import DEFAULT_ALPHA, DEFAULT_GAMMA, QLearningAgent
@@ -24,24 +24,30 @@ def train_policy(
     *,
     alpha=DEFAULT_ALPHA,
     gamma=DEFAULT_GAMMA,
+    start_epsilon=START_EPSILON,
     end_epsilon=END_EPSILON,
+    progress_callback=None,
     **env_options,
 ):
     training_env_seed, training_action_seed, _, _ = experiment_seeds(training_seed)
     learner = QLearningAgent(alpha=alpha, gamma=gamma, seed=training_action_seed)
     training_env = QualityControlEnv(seed=training_env_seed, **env_options)
-    rewards = train(learner, training_env, episode_count, end_epsilon=end_epsilon)
+    rewards = train(learner, training_env, episode_count, start_epsilon=start_epsilon,
+                    end_epsilon=end_epsilon, progress_callback=progress_callback)
 
     policy = QLearningAgent(seed=evaluation_action_seed)
     policy.q_values = learner.q_values
     return policy, rewards
 
 
-def compare(policies, env_seed, episode_count, **env_options):
+def compare(policies, env_seed, episode_count, *, initial_rng_state=None, progress_callback=None, **env_options):
     # Wszystkie srodowiska generuja te same partie i odczyty w tej samej kolejnosci.
     environments = {
         name: QualityControlEnv(seed=env_seed, **env_options) for name in policies
     }
+    if initial_rng_state is not None:
+        for env in environments.values():
+            env.rng.setstate(initial_rng_state)
     records = []
 
     for episode_number in range(1, episode_count + 1):
@@ -51,6 +57,8 @@ def compare(policies, env_seed, episode_count, **env_options):
                 "episode": episode_number,
                 **measure_episode(environments[name], policy),
             })
+        if progress_callback is not None:
+            progress_callback(episode_number, episode_count)
 
     return records
 

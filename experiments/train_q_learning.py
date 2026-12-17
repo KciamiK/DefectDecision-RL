@@ -44,7 +44,7 @@ def run_episode(env, agent, *, epsilon=0.0, learn=False):
     return total_reward
 
 
-def train(agent, env, episode_count, *, start_epsilon=START_EPSILON, end_epsilon=END_EPSILON):
+def train(agent, env, episode_count, *, start_epsilon=START_EPSILON, end_epsilon=END_EPSILON, progress_callback=None):
     if not (0 <= start_epsilon <= 1 and 0 <= end_epsilon <= 1):
         raise ValueError("Poczatkowy i koncowy epsilon musza byc od 0 do 1.")
     rewards = []
@@ -54,6 +54,8 @@ def train(agent, env, episode_count, *, start_epsilon=START_EPSILON, end_epsilon
         progress = episode_index / decay_steps
         epsilon = start_epsilon - (start_epsilon - end_epsilon) * progress
         rewards.append(run_episode(env, agent, epsilon=epsilon, learn=True))
+        if progress_callback is not None:
+            progress_callback(episode_index + 1, episode_count)
 
     return rewards
 

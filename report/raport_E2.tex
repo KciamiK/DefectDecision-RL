@@ -5,6 +5,7 @@
 \title{Raport projektowy\\Uczenie się ze wzmocnieniem\\[0.35em]\large Pierwsza działająca wersja rozwiązania}
 \author{\textbf{Alan Kyciński}}
 \date{Rok akademicki 2026/2027}
+\hypersetup{pdftitle={DefectDecision-RL - pierwsza działająca wersja},pdfauthor={Alan Kyciński}}
 
 \begin{document}
 \maketitle
@@ -27,7 +28,9 @@ Kierunek/specjalność & Informatyka / Sztuczna inteligencja \\
 Tytuł projektu & Optymalizacja procesu kontroli jakości produktów przemysłowych z wykorzystaniem algorytmu Q-learning \\
 Link do repozytorium & {\small\url{https://github.com/KciamiK/DefectDecision-RL}} \\
 Data propozycji E1 & \textbf{6 listopada 2026 r.} \\
-Stan prac w raporcie & \textbf{1 grudnia 2026 r.} \\
+Stan prac w raporcie & \textbf{12 grudnia 2026 r.} \\
+Etap oddania & Pierwsza działająca wersja \\
+Termin & 18 grudnia 2026 r., godz.~23:59 \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -40,21 +43,15 @@ Projekt \textbf{DefectDecision-RL} dotyczy optymalizacji procesu przemysłowej k
 
 Symulator uwzględnia \textbf{cztery kategorie nieprawidłowości}: rysy, pęknięcia, błędy otworów i korozję. Kilka nieprawidłowości może wystąpić na jednej płytce. Drobna rysa lub lekka korozja może mieścić się w umownej tolerancji, a dowolne pęknięcie lub błąd otworu w obecnym modelu kwalifikuje płytkę jako wadliwą. Progi jakościowe przyjęto na potrzeby symulacji.
 
-Pierwsza wersja symuluje pomiar czterech cech liczbowych płytki. Podstawowy skan wyznacza kategorię ryzyka, na podstawie której agent może przyjąć płytkę (\texttt{ACCEPT}), odrzucić ją (\texttt{REJECT}) albo zlecić szczegółowe badanie (\texttt{INSPECT}). Szczegółowy skan dostarcza dokładniejszej informacji i zużywa jednostkę budżetu. Analiza obrazów 2D i wizualizacja Pygame stanowią planowane rozszerzenia.
+Symulator mierzy cztery liczbowe cechy płytki z zadanym prawdopodobieństwem błędu. Podstawowy skan wyznacza kategorię ryzyka, na podstawie której agent może przyjąć płytkę (\texttt{ACCEPT}), odrzucić ją (\texttt{REJECT}) albo zlecić szczegółowe badanie (\texttt{INSPECT}). Skan szczegółowy dostarcza dodatkowej informacji i zużywa jednostkę budżetu. Interfejs Pygame pokazuje przebieg kontroli, rzeczywiste cechy płytki, odczyty dostępne agentowi i wynik decyzji.
 
 \textbf{Celem projektu jest opracowanie i zbadanie strategii decyzyjnej opartej na algorytmie Q-learning.} Ocena obejmuje jakość decyzji podejmowanych przy niepewnym pomiarze oraz koszt wykorzystywania ograniczonego budżetu. Punkt odniesienia stanowią agent losowy i heurystyka oparta na progach ryzyka.
 
 \subsection{Cel agenta}
 
-Agent ma nauczyć się \textbf{dobierać decyzję do niepewnego wyniku badania, liczby pozostałych płytek i budżetu szczegółowych kontroli}. Celem uczenia jest maksymalizacja oczekiwanego zdyskontowanego zwrotu w epizodzie. System powinien:
-\begin{itemize}[nosep]
-    \item skutecznie identyfikować płytki przekraczające tolerancje jakościowe;
-    \item nie odrzucać bez potrzeby płytek z dopuszczalnymi śladami produkcji;
-    \item ograniczać koszt dodatkowych badań i zachowywać budżet na kolejne przypadki;
-    \item podejmować rozsądne decyzje również przy niejednoznacznych pomiarach.
-\end{itemize}
+Agent ma nauczyć się \textbf{dobierać decyzję do niepewnego wyniku badania, liczby pozostałych płytek i budżetu szczegółowych kontroli}. Celem uczenia jest maksymalizacja oczekiwanego zdyskontowanego zwrotu w epizodzie. Agent ma wykrywać płytki przekraczające tolerancje, ograniczać odrzucanie poprawnych wyrobów i zachowywać badania szczegółowe na niejednoznaczne przypadki.
 
-W ocenie porównano średnią sumę nagród na partię, skuteczność decyzji, odsetek przeoczonych wad, odsetek błędnych odrzuceń i liczbę dodatkowych badań.
+W ocenie porównano średnią sumę nagród na partię, skuteczność decyzji, odsetek przeoczonych wad, odsetek błędnych odrzuceń i liczbę dodatkowych badań. Eksperymenty sprawdzają także wrażliwość strategii na koszty, szum pomiaru, budżet oraz kolejność podania tych samych płytek.
 
 \subsection{Uzasadnienie zastosowania uczenia się ze wzmocnieniem}
 
@@ -78,7 +75,7 @@ Pełny stan środowiska zawiera m.in. ukryte parametry defektów i faktyczną zg
 \begin{equation}
     s_t=(n_t,b_t,w_t,z_t),
 \end{equation}
-\noindent gdzie:
+\noindent gdzie w konfiguracji bazowej obowiązują następujące zakresy.
 \begin{center}
 \renewcommand{\arraystretch}{1.2}
 \begin{tabular}{p{0.29\textwidth}p{0.61\textwidth}}
@@ -116,7 +113,7 @@ Zbiór legalnych akcji \(\mathcal{A}(s_t)\) zawiera \texttt{ACCEPT} i \texttt{RE
 
 \subsection{Funkcja nagrody}
 
-Środowisko oblicza nagrodę na podstawie wybranej akcji i rzeczywistej zgodności z tolerancjami. W pierwszej wersji przyjęto następujące wartości.
+Środowisko oblicza nagrodę na podstawie wybranej akcji i rzeczywistej zgodności z tolerancjami. Konfiguracja bazowa przyjmuje następujące wartości.
 \begin{equation}
  r_t=\begin{cases}
  +2, & a_t=\mathrm{ACCEPT}\ \land\ y_t=0,\\
@@ -129,11 +126,11 @@ Zbiór legalnych akcji \(\mathcal{A}(s_t)\) zawiera \texttt{ACCEPT} i \texttt{RE
 
 Największa kara \(-12\) dotyczy przepuszczenia wadliwej płytki. Odrzucenie płytki mieszczącej się w tolerancji również jest błędem (kara \(-4\)), nawet gdy ma ona widoczne drobne rysy lub przebarwienia. Inspekcja kosztuje \(-1\), dlatego agent powinien ją wybierać tylko wtedy, gdy wartość dodatkowej informacji uzasadnia koszt teraz i stratę części budżetu na przyszłość. Poprawne rozstrzygnięcia przynoszą nagrodę dodatnią.
 
-Nie wprowadzamy dodatkowej kary za każdy krok. Dopuszczalność akcji i ograniczona liczba inspekcji zapobiegają niekończącym się epizodom. \textbf{Wagi nagród będą badane eksperymentalnie}; możliwe niepożądane strategie, np. zbyt częste odrzucanie produktów, zostaną ocenione osobno przez metryki błędów.
+Każda akcja rozlicza jedną z pięciu wartości funkcji nagrody. Dopuszczalność akcji i ograniczona liczba inspekcji gwarantują zakończenie epizodu. Eksperyment z karą za przepuszczenie wady porównuje osobno oba typy błędów i liczbę inspekcji.
 
 \subsection{Warunki zakończenia epizodu}
 
-\textbf{Jeden epizod to jedna partia 10 aluminiowych płytek}. Na początku epizodu losowana jest nowa partia, a budżet szczegółowych badań wynosi \textbf{4}. Epizod kończy się po podjęciu ostatecznej decyzji \texttt{ACCEPT} albo \texttt{REJECT} dla dziesiątej płytki. Wyczerpanie budżetu nie kończy epizodu: dalsze płytki trzeba rozpatrzyć bez dodatkowego skanowania.
+\textbf{Jeden epizod to jedna partia produktów}. W konfiguracji bazowej środowisko losuje \textbf{10 aluminiowych płytek} i przydziela budżet \textbf{4} badań szczegółowych. Epizod kończy się po ostatecznej decyzji \texttt{ACCEPT} albo \texttt{REJECT} dla dziesiątej płytki. Po wyczerpaniu budżetu agent rozpatruje pozostałe płytki na podstawie dostępnych odczytów.
 
 W jednym epizodzie występuje \textbf{10 decyzji końcowych i najwyżej 4 dodatkowe skany}, czyli łącznie od 10 do 14 akcji. Za ostatnią decyzję przyznawana jest normalna nagroda, po czym środowisko zwraca znacznik końca epizodu. Liczba działań jest ograniczona i nie ma ryzyka nieskończonej sekwencji.
 
@@ -141,12 +138,12 @@ W jednym epizodzie występuje \textbf{10 decyzji końcowych i najwyżej 4 dodatk
 
 \textbf{Model pomiaru.} Pierwsza wersja symuluje błąd pomiaru na dyskretnych cechach produktu. Podstawowy skan wyznacza umowny wynik ryzyka od 0 do 100, następnie grupowany w kategorie \(L,M,H\). Wynik wyraża nasilenie sygnału według przyjętych progów. Kalibracja do prawdopodobieństwa wady wymagałaby oddzielnych danych.
 
-\textbf{Zakres pierwszej wersji.} Eksperymenty dotyczą symulatora z czterema kategoriami, umownymi tolerancjami i jednym modelem szumu. Planowane rozszerzenia obejmują piątą kategorię, analizę przygotowanych obrazów oraz podgląd decyzji w Pygame. Wnioski z obecnych wyników dotyczą ustawień zastosowanych w symulacji.
+\textbf{Zakres pierwszej wersji.} Eksperymenty dotyczą czterech typów nieprawidłowości, umownych tolerancji i uproszczonego modelu szumu. Rysunki i animacje Pygame pełnią funkcję demonstracyjną. Skanery pracują na poziomach cech, a wyniki dotyczą przyjętego modelu symulacyjnego. Piątą kategorię i analizę obrazu rozważono w dalszych pracach opisanych w rozdziale~5.
 
 
 \section{Implementacja}
 
-Pierwsza działająca wersja obejmuje generator partii, statystyczny model skanerów, środowisko decyzyjne, trzech agentów oraz skrypty treningu, ewaluacji i generowania wykresów. Program uruchamia się z poziomu terminala.
+Pierwsza działająca wersja obejmuje generator partii, statystyczny model skanerów, środowisko decyzyjne, trzech agentów, skrypty eksperymentów i aplikację Pygame. Skrypty terminalowe zapisują wyniki potrzebne do odtworzenia eksperymentów, a aplikacja umożliwia prześledzenie kroków symulacji.
 
 \subsection{Struktura repozytorium}
 
@@ -155,15 +152,17 @@ Najważniejsze pliki repozytorium \textbf{DefectDecision-RL} są uporządkowane 
 \begin{center}
 \small
 \renewcommand{\arraystretch}{1.2}
-\begin{tabular}{@{}lp{0.72\textwidth}@{}}
+\begin{tabular}{@{}p{0.33\textwidth}p{0.62\textwidth}@{}}
 \toprule
 Katalog & Zawartość \\
 \midrule
 \path{src/} & Model płytki, generator, dwa skanery, środowisko i trzej agenci. \\
 \path{experiments/} & Trening, porównania agentów i generowanie wykresów. \\
-\path{tests/} & Testy środowiska i agenta uczącego się. \\
+\path{experiments/visualization/} & Widoki Pygame, animacje, statystyki i obsługa porównań z interfejsu. \\
+\path{tests/} & Testy środowiska, Q-learningu, analityki i interfejsu. \\
 \path{results/} & Dane i podsumowania eksperymentów w formacie CSV. \\
 \path{report/} & Raport LaTeX oraz wykresy w podkatalogu \path{figures/}. \\
+\path{docs/screenshots/} & Zrzuty działającego interfejsu. \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -188,17 +187,17 @@ Funkcja \texttt{generate\_plates()} w \texttt{src/plate\_generator.py} losuje no
 
 Podstawowy skaner \texttt{BasicScanner} działa na rzeczywistych \emph{liczbowych cechach syntetycznej płytki} i zwraca ich niedoskonałe pomiary. Każda z czterech zmiennych jest niezależnie zakłócana z prawdopodobieństwem 0,25; przy zakłóceniu wynik różni się o jeden poziom, pozostając w przedziale 0--3. Skaner \texttt{DetailedScanner} dziedziczy po skanerze podstawowym, lecz stosuje prawdopodobieństwo błędu 0,05.
 
-Prawdopodobieństwa 25\% i 5\% dotyczą zakłócenia pojedynczej cechy liczbowej. Na początku partii środowisko przypisuje każdej płytce oba odczyty. Odczyt szczegółowy ujawnia się w obserwacji po akcji \texttt{INSPECT}. Dzięki temu wcześniejsze decyzje o inspekcji zmieniają dostępny budżet, a odczyt konkretnej płytki pozostaje taki sam dla porównywanych agentów.
+Prawdopodobieństwa 25\% i 5\% dotyczą zakłócenia pojedynczej cechy liczbowej. Można je ustawiać osobno. Na początku partii środowisko przypisuje każdej płytce oba odczyty. Odczyt szczegółowy ujawnia się w obserwacji po akcji \texttt{INSPECT}. Dzięki temu wcześniejsze decyzje o inspekcji zmieniają dostępny budżet, a odczyt konkretnej płytki pozostaje taki sam dla porównywanych agentów. Model przygotowuje odczyty cech raz na partię, przed rozpoczęciem sekwencji decyzji.
 
 \subsection{Środowisko decyzyjne}
 
 Środowisko realizuje klasa \texttt{QualityControlEnv} w pliku \path{src/quality_env.py}. Metoda \texttt{reset()} generuje partię i przygotowuje odczyty, ustawia licznik płytek oraz odnawia budżet czterech inspekcji. Metoda \texttt{step(action)} wykonuje legalną akcję i zwraca następną obserwację, nagrodę, znacznik końca epizodu i informacje pomocnicze. Funkcja \texttt{valid\_actions()} podaje akcje dostępne w bieżącym stanie.
 
-Obserwacja jest krotką \(s=(n,b,w,z)\), zgodną z rozdziałem 3. Ryzyko \(w\) wyznacza funkcja \texttt{risk\_category()} na podstawie odczytów podstawowego skanera i umownych punktów dla czterech cech. Wynik jest dzielony na kategorie \(L\), \(M\), \(H\); nie jest to skalibrowane prawdopodobieństwo wady. Po wykonaniu akcji \texttt{INSPECT} zmienna \(z\) przyjmuje wartość \texttt{+} albo \texttt{-}, a liczba dostępnych badań maleje o jeden.
+Środowisko zwraca krotkę \(s=(n,b,w,z)\) opisaną w rozdziale~3. Punkty ryzyka wyznacza funkcja \texttt{risk\_category()}, wybierając największą wartość spośród czterech ocen cech. Wartość poniżej 30 oznacza kategorię \(L\), od 30 do poniżej 70 kategorię \(M\), a od 70 kategorię \(H\). Po wykonaniu akcji \texttt{INSPECT} zmienna \(z\) przyjmuje wartość \texttt{+} albo \texttt{-}, a liczba dostępnych badań maleje o jeden.
 
 Akcje \texttt{ACCEPT} i \texttt{REJECT} rozliczają produkt według jego rzeczywistej jakości i przechodzą do następnej płytki. Akcja \texttt{INSPECT} nie kończy rozpatrywania bieżącego produktu. Funkcja \texttt{valid\_actions()} zapobiega powtórzeniu inspekcji tej samej płytki oraz wykonaniu jej po wyczerpaniu budżetu. Epizod kończy się po dziesięciu rozstrzygnięciach końcowych; budżet może wyczerpać się wcześniej.
 
-Wykorzystana funkcja nagrody jest zgodna z propozycją E1: \(+2\) za zaakceptowanie produktu poprawnego, \(-12\) za zaakceptowanie wadliwego, \(+5\) za odrzucenie wadliwego, \(-4\) za odrzucenie poprawnego oraz \(-1\) za dodatkową inspekcję. Dzięki temu testowane strategie stają wobec kompromisu między liczbą błędów i kosztem pozyskiwania dokładniejszych informacji.
+Konfiguracja \texttt{RewardConfig} przechowuje pięć wag opisanych w rozdziale~3. Skrypt treningowy i panel ustawień pozwalają zmienić te wagi, liczbę płytek, budżet i oba prawdopodobieństwa błędu. Standardowa ewaluacja stosuje konfigurację środowiska używaną podczas uczenia i osobne partie testowe.
 
 \subsection{Agenci bazowi}
 
@@ -207,10 +206,6 @@ Wykorzystana funkcja nagrody jest zgodna z propozycją E1: \(+2\) za zaakceptowa
 \textbf{Agent heurystyczny} (\texttt{HeuristicAgent}, plik \texttt{src/heuristic\_agent.py}) działa na podstawie prostych reguł: dla ryzyka \(L\) akceptuje produkt, dla \(H\) odrzuca go, a dla \(M\) zleca dodatkową kontrolę, jeśli jest dostępna. Gdy budżet się wyczerpie, dla \(M\) wybiera akceptację. Po badaniu szczegółowym akceptuje produkt przy wyniku \texttt{-} i odrzuca przy \texttt{+}. Heurystyka została ustalona przed eksperymentami i nie jest agentem uczącym się.
 
 Agenci korzystają wyłącznie z obserwacji i listy legalnych działań. Rzeczywista jakość produktu służy jedynie do obliczania nagrody i późniejszej ewaluacji.
-
-\subsection{Testy automatyczne}
-
-Testy \texttt{pytest} obejmują reset środowiska, legalność akcji, budżet, nagrody, stany końcowe i odtwarzalność odczytów. Test regresji sprawdza, czy odczyt drugiej płytki pozostaje taki sam po dwóch różnych decyzjach o kontroli pierwszej. Testy agenta uczącego się sprawdzają wybór legalnych akcji, eksplorację, remisy i oba przypadki aktualizacji Q.
 
 \subsection{Agent uczący się}
 
@@ -228,7 +223,45 @@ Zastosowano współczynnik uczenia \(\alpha=0{,}1\) i współczynnik dyskontowan
 
 Agent używa strategii \(\varepsilon\)-greedy. Z prawdopodobieństwem \(\varepsilon\) losuje jedną z legalnych akcji, a w pozostałych krokach wybiera akcję o najwyższej wartości Q. Remisy rozstrzyga losowo wśród najlepszych legalnych akcji. Trening z parametrami eksperymentu zmniejsza \(\varepsilon\) liniowo od \(1{,}00\) do \(0{,}05\) i zachowuje jedną tablicę Q przez wszystkie epizody danej próby. Podczas oceny \(\varepsilon=0\), a wartości tablicy są stałe.
 
+\subsection{Interfejs symulatora}
+
+Aplikację uruchamia skrypt \path{experiments/visualize_agent.py}. Zakładka \emph{Symulacja} pokazuje kolejkę płytek, strefę skanowania, dostępne wartości Q, pozostały budżet i wynik ostatniej akcji. Każdy krok wywołuje jedną akcję środowiska. Animacja korzysta z zapisanego stanu płytki i wyniku kroku. W trybie automatycznym kolejne kroki następują w wybranym tempie, a po rozwiązaniu partii automat zatrzymuje się.
+
+Panel szczegółów zapisuje obserwacje przed akcją i po niej, dostępne działania, oszacowania Q oraz naliczoną nagrodę. Przy domyślnych ustawieniach pierwsza płytka ma ryzyko \(H\). Inspekcja ma najwyższe oszacowanie \(Q\approx14{,}79\), a bezpośrednia nagroda po jej wykonaniu wynosi \(-1\) pkt. Wartość Q dotyczy oczekiwanego zdyskontowanego zwrotu od tej akcji, więc obejmuje również dalsze decyzje w partii.
+
+Zakładka \emph{Statystyki} pokazuje macierz pomyłek i historię wszystkich akcji. Inspekcja zmienia sumę nagród, ale w macierzy pojawia się dopiero końcowa klasyfikacja płytki. Funkcja powtórki przywraca zapisane stany generatorów losowych środowiska i agenta. Przy ziarnie 2026 pierwsza partia kończy się wynikiem \(+25\) pkt, ośmioma trafnymi klasyfikacjami na dziesięć i czterema inspekcjami. Wykres obejmuje zatem 14 kroków (rys.~\ref{fig:gui-simulation}).
+
+W macierzy klasą pozytywną jest płytka wadliwa, a pozytywną decyzją jej odrzucenie. \(TP\) oznacza odrzucenie wadliwej płytki, \(TN\) akceptację poprawnej, \(FP\) odrzucenie poprawnej, a \(FN\) akceptację wadliwej. W pierwszej partii pokazowej liczności wynoszą odpowiednio \(7,1,2,0\).
+
+Zakładka \emph{Porównanie agentów} uruchamia ocenę wybranych strategii na tej samej partii lub na wspólnej serii partii. Każdy agent dysponuje własnym środowiskiem. Odchylenie standardowe w oknie opisuje zmienność między partiami dla jednej polityki każdej strategii. Zakładka \emph{Ustawienia} pozwala zmieniać warunki eksperymentu i obserwować trening wykonywany w tle. Zmiana parametrów wpływających na wyuczoną strategię wymaga ponownego treningu Q-learningu. Zmiana samego ziarna ewaluacji pozwala ocenić istniejącą politykę na innych partiach (rys.~\ref{fig:gui-experiments}).
+
+\subsection{Testy automatyczne}
+
+Sprawdzenie z 12 grudnia 2026 r. zakończyło się wynikiem \textbf{62 zaliczonych testów}. Testy \texttt{pytest} obejmują m.in. reset, legalność akcji, aktualizację Q, odtwarzalność partii i odczytów, metryki klasyfikacji, zachowanie starego wyniku po zmianie formularza oraz renderowanie tabel z dużymi liczbami. Test interfejsu sprawdza też, czy podczas animacji kolejka odpowiada położeniu bieżącej płytki.
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\linewidth]{../docs/screenshots/symulacja.png}
+  \par\medskip
+  \includegraphics[width=\linewidth]{../docs/screenshots/statystyki.png}
+  \caption{Działający symulator. U góry płytka nr 1 po dodatkowej inspekcji. U dołu statystyki tej samej partii po jej zakończeniu. Zrzuty wykonano podczas uruchomienia programu z domyślnymi ustawieniami.}
+  \label{fig:gui-simulation}
+\end{figure}
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\linewidth]{../docs/screenshots/porownanie.png}
+  \par\medskip
+  \includegraphics[width=\linewidth]{../docs/screenshots/ustawienia.png}
+  \caption{U góry porównanie trzech strategii na tych samych 200 partiach. U dołu ustawienia środowiska, nagród i treningu. W tabeli aplikacji odchylenia dotyczą partii testowych, a raport w tabeli~\ref{tab:agents-common-test} podaje odchylenia dla pięciu treningów Q-learningu.}
+  \label{fig:gui-experiments}
+\end{figure}
+
+\clearpage
+
 \section{Plan eksperymentów}
+
+Wersja wstępna rozdziału opisuje wykonane doświadczenia, zasady porównywania strategii i zakres dalszego sprawdzenia. Rozdział~6 przedstawia wyniki zapisane w repozytorium.
 
 \subsection{Eksperyment zrealizowany w E2}
 
@@ -249,26 +282,37 @@ Pierwsze porównanie wykonano po treningu na 2000 partiach z ziarnem 2026. W bad
 
 Skrypt \path{experiments/compare_agents.py} zapisuje wyniki poszczególnych partii pierwszego porównania. Skrypt \path{experiments/compare_agent_seeds.py} zapisuje tabelę wyników dla wszystkich ziaren, średnie i odchylenia standardowe oraz nagrodę z każdego epizodu treningowego. Zmienność raportowana dla Q-learningu odnosi się do pięciu treningów na wspólnych danych testowych.
 
-\subsection{Plan kolejnych eksperymentów}
+\subsection{Rozszerzone eksperymenty}
+
+W badaniach kary, budżetu i błędu skanera dla każdego wariantu wytrenowano pięć strategii Q-learning. Użyto tych samych ziaren treningowych 2026--2030 oraz 200 wspólnych partii testowych z ziarnem nadrzędnym 2026. Przy zmianie kolejności każdą strategię wytrenowano raz na kolejności wyjściowej, po czym oceniono tę samą strategię w czterech porządkach. Sortowanie wykorzystuje odczyt skanera podstawowego dostępny agentowi.
 
 \begin{center}
 \small
 \renewcommand{\arraystretch}{1.2}
-\begin{tabular}{p{0.18\textwidth}p{0.38\textwidth}p{0.32\textwidth}}
+\begin{tabular}{@{}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.46\textwidth}>{\raggedright\arraybackslash}p{0.31\textwidth}@{}}
 \toprule
 Wariant & Zmienna eksperymentalna & Główne miary \\
 \midrule
-B3 & Kara za przepuszczenie wady, np. \(-12\), \(-20\), \(-30\) & Odsetki obu błędów i liczba inspekcji \\
-B4 & Budżet inspekcji i siła szumu skanerów, zmieniane osobno & Zwrot, oba rodzaje błędów i wykorzystanie budżetu \\
-B5 & Kolejność tej samej zawartości partii, z odczytami przypisanymi do płytek & Różnice zwrotu i błędów między permutacjami \\
-B6 & Liczba epizodów i ustawienia eksploracji & Krzywa uczenia i wyniki na osobnych partiach \\
+B3 & Kara za przepuszczenie wady \(-12\), \(-20\), \(-30\) pkt & Odsetki obu błędów i liczba inspekcji \\
+B4a & Limit 0, 2, 4, 6 albo 10 inspekcji na partię & Suma nagród, błędy i wykorzystany budżet \\
+B4b & Błąd skanera podstawowego 10\%, 25\% albo 40\% na cechę. Szczegółowy ma 5\%. & Suma nagród, błędy i wykorzystany budżet \\
+B5 & Kolejność wyjściowa, odwrócona, wysokie lub niskie ryzyko najpierw & Suma nagród i zmiana dla tej samej partii \\
+B6 & \(\alpha\), \(\gamma\), końcowe \(\varepsilon\) lub 500, 2000, 5000 epizodów & Nagroda w walidacji i osobnym teście \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-W wariantach z różnymi wagami nagród podstawą porównania będą także odsetki obu błędów i zużycie inspekcji, ponieważ surowe sumy nagród korzystają wtedy z różnych skal. W dalszej wersji rozważany jest zadzior na krawędzi jako piąta kategoria. Plan analizy obrazu obejmuje przygotowanie i pomiar zestawu obrazów przed treningiem, zapis wyekstrahowanych cech oraz zastosowanie szumu pomiarowego podczas uczenia. Oddzielny zestaw z innym oświetleniem i fakturą pozwoli ocenić wrażliwość skanera na artefakty generowania.
+Przy strojeniu zmieniano po jednym ustawieniu względem konfiguracji bazowej. Zmiana liczby epizodów rozkłada ten sam liniowy spadek \(\varepsilon\) na inną liczbę kroków treningowych. Najwyższa średnia nagroda na 200 partiach walidacyjnych (ziarno 3101) decydowała o wyborze wariantu. Dopiero potem sprawdzono wariant wybrany i bazowy na 200 osobnych partiach z ziarnem 3102.
+
+\subsection{Odtwarzalność i dalsze sprawdzenia}
+
+Przy zmianie funkcji nagrody porównanie opiera się na odsetkach obu błędów i liczbie inspekcji. Suma punktów zależy w tym przypadku również od zmienionej kary. Dla porównań z tą samą funkcją nagrody suma punktów na partię jest wspólną skalą. Surowe przebiegi i podsumowania są zapisane w oddzielnych plikach CSV.
+
+W dalszych pracach można dodać zadzior na krawędzi jako piątą kategorię. Ocena obrazu wymagałaby oddzielnych danych. Cechy obrazów należałoby wyznaczyć jednorazowo przed treningiem, zapisać ich wartości i podczas uczenia symulować błąd pomiaru na zapisanych danych. Osobny zbiór o innych fakturach i warunkach oświetlenia pozwoliłby sprawdzić, czy skaner reaguje na cechy wady i jak jest wrażliwy na artefakty generowania.
 
 \section{Wyniki}
+
+Wyniki mają charakter wstępny i odnoszą się do obecnego modelu symulacyjnego. Wszystkie podane wartości pochodzą z zapisanych przebiegów eksperymentów.
 
 \subsection{Porównanie agentów bazowych w E2}
 
@@ -345,9 +389,70 @@ Zestaw testowy zawierał 200 partii obejmujących 961 płytek wadliwych i 1039 p
   \label{fig:agent-errors}
 \end{figure}
 
-\subsection{Wyniki testów programu}
+\subsection{Wpływ kary, budżetu i błędu skanera}
 
-Uruchomienie testów zakończyło się wynikiem \textbf{24 passed}. Ponowne uruchomienie eksperymentu z tymi samymi ziarnami odtworzyło pliki CSV, a skrypt wykresów odtworzył oba pliki PNG.
+W tabeli~\ref{tab:sensitivity} przedstawiono średnie z pięciu treningów. W badaniu kary stosowano różne funkcje nagrody, więc zestawienie podaje metryki błędów i liczbę inspekcji. Dane źródłowe znajdują się w \path{results/reward_penalty_summary.csv}, \path{results/inspection_budget_summary.csv} i \path{results/scanner_accuracy_summary.csv}.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.13}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    Wariant & Nagroda [pkt] & Przeoczone [\%] & Błędne odrz. [\%] & Inspekcje \\
+    \midrule
+    \multicolumn{5}{@{}l}{\textbf{Kara za przepuszczenie wady}} \\
+    \(-12\) pkt & --- & 4,41 & 22,49 & 3,873 \\
+    \(-20\) pkt & --- & 3,81 & 26,64 & 3,928 \\
+    \(-30\) pkt & --- & 2,37 & 35,65 & 3,972 \\
+    \addlinespace
+    \multicolumn{5}{@{}l}{\textbf{Budżet inspekcji na partię}} \\
+    0  & \(+17{,}530\) & 3,85 & 44,08 & 0,000 \\
+    2  & \(+18{,}916\) & 4,10 & 32,57 & 1,998 \\
+    4  & \(+19{,}930\) & 4,41 & 22,49 & 3,873 \\
+    6  & \(+20{,}007\) & 4,47 & 20,81 & 4,267 \\
+    10 & \(+20{,}155\) & 4,45 & 20,44 & 4,250 \\
+    \addlinespace
+    \multicolumn{5}{@{}l}{\textbf{Prawdopodobieństwo błędu skanera podstawowego na cechę}} \\
+    10\% & \(+27{,}039\) & 1,31 & 17,92 & 0,719 \\
+    25\% & \(+19{,}930\) & 4,41 & 22,49 & 3,873 \\
+    40\% & \(+15{,}534\) & 4,60 & 35,73 & 3,988 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Średnie wyniki Q-learningu z pięciu treningów. Nagroda i liczba inspekcji dotyczą jednej partii.}
+  \label{tab:sensitivity}
+\end{table}
+
+Zaostrzenie kary z \(-12\) do \(-30\) pkt obniżyło odsetek przeoczonych wad z 4,41\% do 2,37\%. Jednocześnie odsetek odrzuconych poprawnych płytek wzrósł z 22,49\% do 35,65\%. Zwiększenie budżetu od 0 do 4 podniosło średnią sumę nagród o \(2{,}400\) pkt, a zwiększenie go od 4 do 10 o \(0{,}225\) pkt. Przy wzroście szumu podstawowego z 10\% do 40\% średnia nagroda spadła, a liczba dodatkowych kontroli wzrosła z 0,719 do 3,988 na partię.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.93\linewidth]{figures/experiment_sensitivity.png}
+  \caption{Odsetki obu błędów i średnia liczba inspekcji. Kreski oznaczają jedno odchylenie standardowe w każdą stronę, wyznaczone między treningami.}
+  \label{fig:sensitivity}
+\end{figure}
+
+\subsection{Wpływ kolejności podawania płytek}
+
+Zachowanie tych samych płytek i odczytów pozwala zestawiać wyniki parami. Sama zmiana na kolejność odwróconą obniżyła średnią nagrodę o \(0{,}069\) pkt. Średnia bezwzględna różnica wyników tej samej partii wyniosła jednak \(4{,}529\) pkt. Przy podaniu najniższego ryzyka na początku średnia nagroda spadła z \(19{,}930\) do \(18{,}934\) pkt. Wyniki dla czterech układów przedstawia rysunek~\ref{fig:plate-order}. Dane zapisano w \path{results/plate_order_summary.csv}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/plate_order_comparison.png}
+  \caption{Zmiana kolejności tych samych partii. Prawy panel pokazuje średnią z bezwzględnych różnic względem wyniku tej samej partii w kolejności wyjściowej.}
+  \label{fig:plate-order}
+\end{figure}
+
+\subsection{Strojenie parametrów Q-learningu}
+
+Spośród dziewięciu wariantów najwyższą średnią w walidacji uzyskał wariant z końcowym \(\varepsilon=0{,}01\), z wynikiem \(20{,}729\) pkt wobec \(20{,}688\) pkt ustawień bazowych. Na osobnym zbiorze testowym wariant wybrany uzyskał \(20{,}637\) pkt, a bazowy \(20{,}735\) pkt. Niewielka przewaga na zbiorze walidacyjnym nie powtórzyła się w teście. Domyślna wartość końcowego \(\varepsilon\) wynosi \(0{,}05\).
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.91\linewidth]{figures/hyperparameter_tuning_comparison.png}
+  \caption{Walidacja dziewięciu konfiguracji i osobny test ustawień bazowych oraz wybranego wariantu. Dane pochodzą z \protect\path{results/hyperparameter_tuning_summary.csv}.}
+  \label{fig:tuning}
+\end{figure}
 
 \section{Analiza i wnioski}
 
@@ -355,32 +460,36 @@ We wszystkich pięciu treningach Q-learning osiągnął na wspólnym zestawie te
 
 Rysunek~\ref{fig:agent-errors} pokazuje, z czego składa się ta zmiana. Q-learning odrzucał o \(25{,}06\) punktu procentowego mniej poprawnych płytek i przepuszczał o \(3{,}47\) punktu procentowego więcej wadliwych płytek. Średnio wykorzystywał \(3{,}873\) z czterech dodatkowych badań na partię. Wynik pokazuje, że przy obecnych wagach korzyści z ograniczenia błędnych odrzuceń i poprawnych decyzji przeważyły koszt częstszych inspekcji i dodatkowych przeoczeń.
 
-Heurystyka odrzuca płytkę przy wysokim ryzyku już po skanie podstawowym. Zakłócenie odczytu pęknięć lub błędów otworów z poziomu 0 do 1 wystarcza do uzyskania tej kategorii. To jeden z mechanizmów zwiększających liczbę błędnych odrzuceń. Kolejny eksperyment sprawdzi, czy większa kara za przepuszczenie wady zmniejszy liczbę takich błędów u agenta uczącego się i jak wpłynie na odrzucenia poprawnych płytek.
+Heurystyka odrzuca płytkę przy wysokim ryzyku już po skanie podstawowym. Zakłócenie odczytu pęknięć lub błędów otworów z poziomu 0 do 1 wystarcza do uzyskania tej kategorii. To jeden z mechanizmów zwiększających liczbę błędnych odrzuceń. Wyniki z tabeli~\ref{tab:sensitivity} pokazują, że ostrzejsza kara przesuwa kompromis w stronę wykrywania większej liczby wad kosztem dodatkowych odrzuceń wyrobów poprawnych.
 
-Podane odchylenia opisują wpływ ziarna treningu przy ustalonym zestawie testowym. Wnioski dotyczą obecnego modelu skanowania i przyjętych kosztów. Ocena kolejności płytek, nowych warunków skanowania i dodatkowych kategorii wymaga dalszych eksperymentów.
+Odchylenia na wykresach eksperymentów opisują wpływ ziarna treningu przy ustalonym zbiorze ocen. Zmiana kolejności wpływa na wynik konkretnej partii, ponieważ budżet inspekcji jest dzielony między produkty. Wnioski dotyczą obecnego modelu skanowania i przyjętych kosztów. Przeniesienie wyników na rzeczywistą produkcję wymaga danych pomiarowych i kalibracji kosztów.
 
-\clearpage
 \section{Instrukcja uruchomienia}
 
-Do uruchomienia projektu potrzebne są Python 3.12 oraz Git. Plik \path{requirements.txt} zawiera zależności, w tym \texttt{pytest} i Matplotlib. Pierwsze cztery polecenia przygotowują środowisko. Kolejne uruchamiają demonstrację, trening, oba porównania, wykresy i testy.
+Do uruchomienia projektu potrzebne są Python 3.12 i zależności z \path{requirements.txt}, w tym Pygame, Matplotlib i \texttt{pytest}. Po pobraniu repozytorium wykonaj poniższe polecenia w PowerShellu, w głównym katalogu projektu.
 \begin{samepage}
 \small
 \begin{verbatim}
-git clone https://github.com/KciamiK/DefectDecision-RL.git
-cd DefectDecision-RL
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 
-.\.venv\Scripts\python.exe src\quality_env.py
-.\.venv\Scripts\python.exe experiments\train_q_learning.py
-.\.venv\Scripts\python.exe experiments\compare_agents.py
-.\.venv\Scripts\python.exe experiments\compare_agent_seeds.py
-.\.venv\Scripts\python.exe experiments\plot_results.py
-.\.venv\Scripts\python.exe -m pytest tests -v
+.\.venv\Scripts\python.exe experiments\visualize_agent.py
+.\.venv\Scripts\python.exe -m pytest -q
 \end{verbatim}
 \end{samepage}
 
-Skrypty porównawcze zapisują pliki CSV w \path{results/}. Skrypt wykresów odczytuje wyniki pięciu prób i zapisuje pliki PNG w \path{report/figures/}. Archiwalny eksperyment E2 jest dostępny w historii Git w wersji \texttt{c994139}.
+W aplikacji Spacja wykonuje pojedynczy krok, \texttt{A} uruchamia lub wstrzymuje automat, a \texttt{N} rozpoczyna nową partię. Przycisk \emph{Pełny ekran} w nagłówku przełącza tryb wyświetlania. W oknie \emph{Porównanie agentów} można uruchomić ocenę na 200 partiach z ziarnem 2026. Przy ustawieniach domyślnych jeden trening Q-learningu z ziarnem 2026 daje wtedy średnio \(20{,}080\) pkt na partię.
+
+Aby powtórzyć główne porównanie i wygenerować wykresy, użyj poniższych skryptów. Polecenia dla wariantów dodatkowych są w \path{README.md} w głównym katalogu. Wyniki CSV trafiają do \path{results/}, a wykresy PNG do \path{report/figures/}.
+
+\begin{samepage}
+\small
+\begin{verbatim}
+.\.venv\Scripts\python.exe experiments\compare_agent_seeds.py
+.\.venv\Scripts\python.exe experiments\plot_results.py
+.\.venv\Scripts\python.exe experiments\plot_extended_results.py
+\end{verbatim}
+\end{samepage}
 
 \section{Wsparcie AI}
 
@@ -389,18 +498,18 @@ Do konsultowania formalizacji problemu, przygotowania kodu i testów oraz redakc
 \begin{center}
 \small
 \renewcommand{\arraystretch}{1.2}
-\begin{tabular}{p{0.22\textwidth}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.46\textwidth}}
+\begin{tabular}{@{}p{0.16\textwidth}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.58\textwidth}@{}}
 \toprule
 Okres & Narzędzie & Zastosowanie \\
 \midrule
-5--7 XI 2026 & ChatGPT / GPT-6 & Pomoc przy strukturze repozytorium, modelu produktu, skanerach, środowisku i testach E2 \\
-8 XI 2026 & ChatGPT / GPT-6 & Agenci bazowi, skrypt eksperymentów, interpretacja wyników, dokumentowanie E2 \\
-1 XII 2026 & Codex / GPT-6 & Poprawka przypisania odczytów, Q-learning, testy, eksperymenty, wykresy i aktualizacja raportu \\
+5--8 XI 2026 & ChatGPT / GPT-6 & Formalizacja, struktura repozytorium, model produktu, skanery, agenci bazowi, testy i dokumentacja E2 \\
+1--8 XII 2026 & Codex / GPT-6 & Przypisanie odczytów, Q-learning, konfiguracja środowiska, eksperymenty, testy i wykresy \\
+12 XII 2026 & ChatGPT i Codex & Omówienie, rozwój i sprawdzenie interfejsu Pygame oraz redakcja raportu \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-Udostępnione rozmowy źródłowe obejmują \href{https://chatgpt.com/share/6b0ea60d-e6e0-83eb-87e0-54842295a375}{wybór i formalizację tematu}, \href{https://chatgpt.com/share/6b0ea62b-17a4-83eb-8faf-2be6aed7480d}{plan i implementację E2} oraz \href{https://chatgpt.com/share/6b0ea641-5440-83ed-a1b9-388f079e001e}{opis zakresu projektu}. Przebieg pracy nad pierwszą działającą wersją opisuje historia sesji Codex z 1 grudnia 2026 r.
+Udostępnione rozmowy źródłowe obejmują \href{https://chatgpt.com/share/6b0ea60d-e6e0-83eb-87e0-54842295a375}{wybór i formalizację tematu}, \href{https://chatgpt.com/share/6b0ea62b-17a4-83eb-8faf-2be6aed7480d}{plan i implementację E2}, \href{https://chatgpt.com/share/6b0ea641-5440-83ed-a1b9-388f079e001e}{opis zakresu projektu} i \href{https://chatgpt.com/share/6b1d6dfe-d384-83ed-857d-d80aeaed0828}{omówienie wizualizacji}.
 
 \renewcommand{\refname}{Literatura}
 \begin{thebibliography}{9}

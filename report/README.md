@@ -1,8 +1,23 @@
 Dokumentacja projektu DefectDecision-RL w LaTeX.
 
+## Pierwsza działająca wersja rozwiązania
+
+Bieżące źródło LaTeX znajduje się w `raport_E2.tex`. PDF do oddania ma nazwę `projekt__uszw__179545__Kyciński__Alan.pdf`. Zrzuty są w `../docs/screenshots/`, a wykresy w `figures/`.
+
+Kompilacja w PowerShellu z zainstalowanym Tectonic, z katalogu `report`:
+
+```powershell
+$reportBuild = Join-Path ([System.IO.Path]::GetTempPath()) ('defectdecision-report-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $reportBuild | Out-Null
+tectonic --untrusted --outdir $reportBuild .\raport_E2.tex
+if ($LASTEXITCODE -eq 0) {
+    Copy-Item -LiteralPath (Join-Path $reportBuild 'raport_E2.pdf') -Destination 'projekt__uszw__179545__Kyciński__Alan.pdf'
+}
+```
+
 ---
 
-## Implementacja etapu E2
+## Archiwalny opis implementacji etapu E2
 
 Projekt DefectDecision-RL jest symulatorem przemysłowej kontroli
 jakości aluminiowych płytek wykorzystującym uczenie ze wzmocnieniem.
